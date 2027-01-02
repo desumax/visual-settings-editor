@@ -139,6 +139,8 @@ module.exports = [
       const aim = await p.evaluate(([K, xy]) => { const h = document.elementFromPoint(xy[0], xy[1]); return h ? h.tagName + " " + h.className + " " + h.id + " " + (h.closest(".lt7") ? h.closest("[data-row]")?.dataset.row : "-") + " " + h.outerHTML.slice(0, 80) : null; }, [K, xy]);
       ok(aim && aim.includes(` ${K} `), `setup: the press would miss the toggle: ${aim}`);
       await p.mouse.move(xy[0], xy[1]); await p.mouse.down(); await p.evaluate(() => addEventListener("pointerup", () => { __lq.t0 = performance.now(); }, { once: true, capture: true })); await sleep(80); await p.mouse.up(); // (timed from the lift: how long the press itself lasts is up to this machine, and took 80 to 170 of the 900 ms)
+      // (the cards are drawn a frame or two after the lift, select.js cardsSoon: the glass must still be up then)
+      await p.waitForFunction(() => !cardsWaiting(), null, { polling: "raf" });
       const atLift = await p.evaluate(K => ({ val: document.querySelector(`#list [data-row="${K}"] .lt7`).dataset.at, glass: liquidSessions.size }), K);
       await sleep(1200);
       const r = await p.evaluate(() => __lq.land), end = await p.evaluate(K => document.querySelector(`#list [data-row="${K}"] .lt7`).dataset.at, K);
@@ -317,7 +319,8 @@ module.exports = [
         const c = await p.evaluate(async sel => { const e = document.querySelector(sel); if (!e) return null; const sc = $("scroller"); sc.scrollTop += e.getBoundingClientRect().top - innerHeight * .6; await new Promise(r => setTimeout(r, 500)); const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, sel);
         if (!c) return null;
         await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: c[0], y: c[1] }] }); await sleep(260);
-        const g = (await glass()) || { none: true };
+        // (a busy machine draws the glass's growth later: it is asked for until it has grown, 2 s at most)
+        let g = (await glass()) || { none: true }; for (let i = 0; i < 29 && !(g.p > .9); i++) { await sleep(60); g = (await glass()) || { none: true }; }
         await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await sleep(1400);
         return g;
       };
@@ -386,12 +389,15 @@ module.exports = [
       await p.evaluate(async () => { uiPick("glass"); glassForced = 2; glassTierApply(); setPicker(false); quickSection("player"); await new Promise(r => setTimeout(r, 1500)); });
       const samp = () => p.evaluate(() => { const s = [...liquidSessions][0]; return s ? { tx: s.tx, cx: s.cx, held: s.held, cancel: !!s.cancel } : null; });
       const out = {};
-      for (const [name, sel, extra] of [["toggle", "#list .lt7", 0], ["pills", "#list .ctl.optgrid", 0], ["button", "#btnSearch", 30]]) {
-        const r = await p.evaluate(async sel => { const e = [...document.querySelectorAll(sel)].find(x => x.offsetWidth && !x.closest(".dis")); if (!e) return null; if (e.closest("#list")) { $("scroller").scrollTop += e.getBoundingClientRect().top - innerHeight * .6; await new Promise(r => setTimeout(r, 500)); } const q = e.getBoundingClientRect(); return [q.left + 12, q.y + q.height / 2, q.right - 12]; }, sel);
+      // (pills side by side, from the first to the last of their line; pills with long names stand under each other, a column: there a
+      // sideways finger has no other pill to go to, and the glass only stays held. Morphe 2.9 put such a column first, Show Speed button)
+      for (const [name, sel, extra] of [["toggle", "#list .lt7", 0], ["pills", "#list .ctl.optgrid", 0], ["column", "#list .ctl.optgrid", 0], ["button", "#btnSearch", 30]]) {
+        const r = await p.evaluate(async ([sel, name]) => { const line = x => [...x.children].filter(o => Math.abs(o.offsetTop - x.children[0].offsetTop) < 12), e = [...document.querySelectorAll(sel)].find(x => x.offsetWidth && !x.closest(".dis") && (name !== "pills" || line(x).length > 1) && (name !== "column" || line(x).length === 1 && x.children.length > 1)); if (!e) return null; if (e.closest("#list")) { $("scroller").scrollTop += e.getBoundingClientRect().top - innerHeight * .6; await new Promise(r => setTimeout(r, 500)); } if (e.matches(".optgrid")) { const l = line(e), a = l[0].getBoundingClientRect(); return [a.left + 12, a.y + a.height / 2, l.at(-1).getBoundingClientRect().right - 12]; } const q = e.getBoundingClientRect(); return [q.left + 12, q.y + q.height / 2, q.right - 12]; }, [sel, name]);
         ok(r, `setup: no ${name} (${sel})`);
         const x1 = r[2] + extra;
         await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: r[0], y: r[1] }] }); await sleep(250);
-        const a = await samp();
+        // (the glass comes to the finger from the other side of a switch that is on: first there, then dragged; 2 s at most)
+        let a = await samp(); for (let i = 0; i < 35 && name === "toggle" && a && Math.abs(a.cx - a.tx) > 2; i++) { await sleep(50); a = await samp(); }
         for (let i = 1; i <= 8; i++) { await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: r[0] + (x1 - r[0]) * i / 8, y: r[1] }] }); await sleep(40); }
         await sleep(250); const b = await samp();
         await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await sleep(1300);
@@ -399,6 +405,7 @@ module.exports = [
         if (name === "button") await p.evaluate(async () => { if ($("searchBar").classList.contains("open") || document.body.classList.contains("searching")) $("qClose").click(); await new Promise(r => setTimeout(r, 600)); });
       }
       for (const n of ["toggle", "pills"]) ok(out[n].b && out[n].b.held && !out[n].b.cancel && out[n].b.cx - out[n].a.cx > 30, `a finger dragging the held ${n} glass let it go or it did not follow: ${JSON.stringify(out[n])}`);
+      ok(out.column.a?.held && out.column.b?.held && !out.column.b.cancel, `a finger moving sideways on a column of pills let the glass go: ${JSON.stringify(out.column)}`);
       ok(out.button.b && out.button.b.held && out.button.b.cx - out.button.a.cx > 6, `a button's held glass does not lean after a dragging finger: ${JSON.stringify(out.button)}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();

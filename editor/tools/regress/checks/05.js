@@ -210,9 +210,10 @@ module.exports = [
       const { p, ctx, errors } = await open("app/index.html");
       const find = q => p.evaluate(async q => { setSearch(true); $("q").value = q; $("q").dispatchEvent(new Event("input", { bubbles: true })); await new Promise(r => setTimeout(r, 50)); return [...document.querySelectorAll("#list .sres")].map(e => e.dataset.res); }, q);
       const swap = await find("wap thumbnail queue actions");
-      ok(swap[0] === "morphe_native_queue_thumbnail_swap_actions", `"wap thumbnail queue actions" did not bring Swap thumbnail queue actions first: ${swap.slice(0, 3)}`);
+      // (one list since Morphe 2.9, "Show queue button on thumbnails", found by the words of the switch it took in)
+      ok(swap[0] === "morphe_native_queue_thumbnail", `"wap thumbnail queue actions" did not bring the queue button's list first: ${swap.slice(0, 3)}`);
       const typo = await find("swap thumbnial queue");
-      ok(typo.includes("morphe_native_queue_thumbnail_swap_actions"), `a typo ("thumbnial") found nothing: ${typo.slice(0, 3)}`);
+      ok(typo.includes("morphe_native_queue_thumbnail"), `a typo ("thumbnial") found nothing: ${typo.slice(0, 3)}`);
       const sound = await find("sound"), volume = await find("volume");
       ok(volume.some(k => sound.includes(k) && /volume/.test(k)), `"sound" does not find the volume settings: ${sound.slice(0, 5)}`);
       ok(!errors.length, errors.join("; "));
@@ -245,7 +246,8 @@ module.exports = [
       const k = "morphe_shorts_disable_background_playback";
       await p.evaluate(k => { setPicker(false); goToSetting(k); select(k, "list"); }, k); await sleep(500);
       const r = await p.evaluate(async () => {
-        await new Promise(r => setTimeout(r, 2600));
+        const left = () => { const d = [...document.querySelectorAll("#canvas .dev:not(.pt7)")].slice(0, 2); return d.length === 2 && d.every(x => x.querySelector(".sv7")?.getAnimations()[0]) && d.some(x => x.querySelector(".np7")); }; // (looked for, not at a set moment: a busy PC is later)
+        for (let i = 0; i < 160 && !left(); i++) await new Promise(r => setTimeout(r, 50));
         const devs = [...document.querySelectorAll("#canvas .dev:not(.pt7)")].slice(0, 2);
         const leave = devs.map(d => { const sv = d.querySelector(".sv7"), a = sv && sv.getAnimations()[0]; return a ? a.effect.getTiming().duration : null; });
         return { leave, pills: devs.map(d => !!d.querySelector(".np7")), bars: devs.map(d => d.querySelectorAll(".np7 .eq7 i").length) };

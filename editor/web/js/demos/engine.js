@@ -2,7 +2,7 @@
 // Live demos: the looping animations played on the preview itself for gestures and behaviours (the engine).
 import "../stories/section-order.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { $ } from "../dom.js";
+import { $, pxRect } from "../dom.js";
 import { clock } from "../core.js";
 import { fingerShow } from "../stories/kit.js";
 import { flash7 } from "../stories/fullscreen.js";
@@ -49,7 +49,7 @@ function label(text, bad, ms, force) {
   d.className = "demo-label dyn" + (bad ? " bad" : "");
   d.textContent = text + (demoOnGhost ? " (hidden)" : "");
   st.firstElementChild?.appendChild(d);
-  const top = d.getBoundingClientRect().bottom - (st.firstElementChild || st).getBoundingClientRect().top + 8;
+  const top = pxRect(d).bottom - pxRect(st.firstElementChild || st).top + 8;
   st.querySelectorAll(".toastin.dyn").forEach(t => { if (parseFloat(t.style.top) < top) t.style.top = top + "px"; }); // a pill shown first moves below
   if (ms) dT(() => { d.style.opacity = "0"; setTimeout(() => { d.remove(); showSceneLabel(); }, 300); }, ms);
 }
@@ -89,7 +89,7 @@ function fadeBackStop(els) { els.forEach(e => { if (e && e._fadeBack) { e._fadeB
 // (Video action bar layout). Every stage demo places its finger through here.
 function place(f, x, y, ms) {
   const p = f.offsetParent, st = $("stage");
-  if (p && p !== st && st.contains(p)) { const a = st.getBoundingClientRect(), b = p.getBoundingClientRect(); x += a.left - b.left + p.scrollLeft - p.clientLeft; y += a.top - b.top + p.scrollTop - p.clientTop; }
+  if (p && p !== st && st.contains(p)) { const a = pxRect(st), b = pxRect(p); x += a.left - b.left + p.scrollLeft - p.clientLeft; y += a.top - b.top + p.scrollTop - p.clientTop; }
   fingerShow(f, x, y, ms);
 }
 function hideF(f, after) { dT(() => { f.classList.remove("show", "hold"); }, after); }

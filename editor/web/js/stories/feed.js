@@ -121,11 +121,13 @@ SCN_HOLD.morphe_native_queue_thumbnail_swap_actions = 3600;
 // FeedVideoActionsPatch.runThumbnailAction: the queue button's tap adds the video to the end of the queue and a hold
 // plays it next; the setting swaps them (playLast = longPress == swap). The queue is drawn under the feed, so where
 // each video lands shows (the engine's weak check, only the pills told the sides apart).
-scen("feed", "native_queue_thumbnail_swap_actions", (box, on) => {
-  const qb = part7(PARTS.feed.queue, `<span class="qb7" style="position:absolute;right:4px;top:4px;width:12px;height:12px;border-radius:50%;background:rgba(0,0,0,.65);display:grid;place-items:center">${ico7("queue", 7)}</span>`, false, true);
+const QUEUED_AT = "32%"; // (over the lower half of the first video: clear of both queue buttons, of the titles and of the queue)
+const queueStory = (box, on, shown = true) => {
+  const qb = !shown ? "" : part7(PARTS.feed.queue, `<span class="qb7" style="position:absolute;right:4px;top:4px;width:12px;height:12px;border-radius:50%;background:rgba(0,0,0,.65);display:grid;place-items:center">${ico7("queue", 7)}</span>`, false, true);
   const qrow = (art, t, now) => `<div class="qr7" style="display:flex;gap:3px;align-items:center;overflow:hidden;font-size:5px;color:${now ? "#fff" : "#ccc"}"><i style="width:14px;height:8px;border-radius:1.5px;background:${ART[art]};flex:none"></i><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${now ? "▶ " : ""}${t}</span></div>`;
   box.innerHTML = device("port", pageRows(feed7(big7(3, "Building a tiny cabin", qb, "height:30px") + big7(4, "Night train to Bodø", qb, "height:30px")))
     + `<div class="qp7" style="position:absolute;left:0;right:0;bottom:0;background:#212121;border-radius:6px 6px 0 0;padding:3px 5px 4px;display:grid;gap:2px;z-index:3"><b style="font-size:5.5px">Queue</b><div class="ql7" style="display:grid;gap:2px">${qrow(2, "Lo-fi beats", true)}${qrow(5, "Aurora timelapse")}</div></div>`);
+  if (!shown) return "";
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), [b1, b2] = dev.querySelectorAll(".qb7"), list = dev.querySelector(".ql7");
   const squeeze = (b, ms) => b.animate([{ scale: 1 }, { scale: .8, offset: .4 }, { scale: 1 }], { duration: ms, easing: "ease-out" });
   // a video joins the queue: right under the playing one (play next) or at the end (add to queue), and glows as it lands
@@ -137,14 +139,15 @@ scen("feed", "native_queue_thumbnail_swap_actions", (box, on) => {
   // Morphe's snackbar says "Added to queue" for both (NativePlaylistQueuePatch.addToQueue, morphe_queue_added): only
   // the queue shows the difference ("check morphe code"; the old pills said "Video will play next" and
   // "Playing next", words Morphe never shows)
-  at(600, () => { f.classList.remove("show"); join(3, "Building a tiny cabin", on); toast7(dev, `${ico7("queue", 7)} Added to queue`, "20%"); });
+  at(600, () => { f.classList.remove("show"); join(3, "Building a tiny cabin", on); toast7(dev, "Added to queue", QUEUED_AT); });
   // the hold: FeedVideoActionsPatch BADGE_LONG_PRESS_TIMEOUT_MS, 300 ms on the button, then the action runs while the
   // finger is still down
   at(1700, () => fingerOn(dev, f, b2)); at(2000, () => { f.classList.add("hold"); squeeze(b2, 350); });
-  at(2300, () => { join(4, "Night train to Bodø", !on); toast7(dev, `${ico7("queue", 7)} Added to queue`, "20%"); });
+  at(2300, () => { join(4, "Night train to Bodø", !on); toast7(dev, "Added to queue", QUEUED_AT); });
   at(2700, () => f.classList.remove("hold", "show"));
   return "";
-});
+};
+scen("feed", "native_queue_thumbnail_swap_actions", (box, on) => queueStory(box, on));
 // Show Watch later button on thumbnails (FeedVideoActionsPatch, "double check the completeness of the
 // animation of this setting since it does several things"): a button on the thumbnail's top right (setBounds at the
 // thumbnail's right edge), the clock of Watch later, a check mark while the video is saved (getWatchLaterIcon(saved)).
@@ -633,7 +636,8 @@ scen("comments", "return_youtube_username_display_format", (box, v) => ryuPage7(
 hidePage("comments", "hide_comments_topics", "", () => `<style>.tch7 .pl7{font-size:5.3px!important;padding:2px 4px!important}</style>` + top7("Comments", ["sort", "close"]) + `` + part7(PARTS.comments.filter, `<div class="tch7" style="display:flex;gap:2px;overflow:hidden">${chip7("Top", true)}${chip7("Newest")}${tgt7(chip7("Topics"), 1)}</div>`, false, true) + cmt7(2, "Lovely build!") + cmt7(3, "Subscribed for part 2"));
 // Hide disabled Comments button: the action bar's Comments button when it is disabled (a video that cannot have
 // comments: BUTTON_STATE_DISABLED), drawn greyed; a working Comments button stays
-hidePage("watch", "hide_disabled_comments_button", "", () => player7(3) + `<b style="font-size:7px">Building a tiny cabin</b>${acts7([["like", chip7(ico7("like", 6) + " 48K")], ["comment", tgt7(`<span style="opacity:.45">${chip7(ico7("comment", 6) + " Comments")}</span>`, 1)], ["share", chip7(ico7("share", 6) + " Share")], ["save", chip7(ico7("save", 6) + " Save")]], "comment")}` + next7(2, "Roof day!") + next7(4, "Night train to Bodø"));
+const act7 = (n, t) => chip7(`${ico7(n, 6)}<span>${t}</span>`).replace('style="', 'style="display:inline-flex;align-items:center;gap:2px;white-space:nowrap;'); // (an action button: its icon beside its label; Minimal puts it above, .min7)
+hidePage("watch", "hide_disabled_comments_button", "", () => player7(3) + `<b style="font-size:7px">Building a tiny cabin</b>${acts7([["like", act7("like", "48K")], ["comment", tgt7(`<span style="opacity:.45">${act7("comment", "Comments")}</span>`, 1)], ["share", act7("share", "Share")], ["save", act7("save", "Save")]], "comment")}` + next7(2, "Roof day!") + next7(4, "Night train to Bodø"));
 // Disable collapsing of replies (CommentsElements.setRepliesCollapse / removeReplyShortening / removeRepliesPageCommands):
 // tapping a comment with its replies open folds them away (or opens them on their own page); On, the tap does nothing
 // and the replies stay below it, and a long reply is shown whole instead of cut to a few lines
@@ -702,10 +706,10 @@ scen("feed", "playback_in_feeds_seek_buttons", (box, on) => {
   return "";
 });
 // Show full video title (RestoreOldVideoActionBarPatch.setVideoMetadata > showFullTitle): a long title below the
-// player takes two lines instead of being cut to one.
+// player takes as many lines as it needs (getTextMaxLines: no limit) instead of being cut.
 scen("watch", "show_full_video_title", (box, on) => {
   const t = "I built a tiny cabin in the woods with only hand tools, from the first tree to the wood stove";
-  box.innerHTML = device("port", pageRows(player7(3) + `<b style="font-size:7px;line-height:1.3;${on ? "display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden" : "white-space:nowrap;overflow:hidden;text-overflow:ellipsis"}">${t}</b><div style="font-size:5.5px;color:#aaa">Fjord & Timber${views7("1.2M views")}</div>` + next7(2, "Roof day!") + next7(4, "Night train to Bodø")));
+  box.innerHTML = device("port", pageRows(player7(3) + `<b style="font-size:7px;line-height:1.3;${on ? "" : "white-space:nowrap;overflow:hidden;text-overflow:ellipsis"}">${t}</b><div style="font-size:5.5px;color:#aaa">Fjord & Timber${views7("1.2M views")}</div>` + next7(2, "Roof day!") + next7(4, "Night train to Bodø")));
   return "";
 });
 // Disable Home button feed refresh (DisableAutoFeedRefreshPatch.refreshFeedWithHomeButton): stock, the first tap of
@@ -983,7 +987,20 @@ scen("feed", "daily_video_limit_enabled", (box, on) => dailyLimit7(box, !!on, da
 scen("feed", "daily_video_limit_max", (box, v) => dailyLimit7(box, true, dailyMax(v)));
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { SCRUB_PICS, UB_ROWS, kwCap, kwIn, kwWords, menuFocus, menuMarks, scrubStory, ubPic, wholeHit, youFilter };
+export {
+  SCRUB_PICS,
+  UB_ROWS,
+  kwCap,
+  kwIn,
+  kwWords,
+  menuFocus,
+  menuMarks,
+  queueStory,
+  scrubStory,
+  ubPic,
+  wholeHit,
+  youFilter,
+};
 expose({
   CAROUSEL: () => CAROUSEL,
   DA_TITLES: () => DA_TITLES,
@@ -994,6 +1011,7 @@ expose({
   KW_PHRASES: () => KW_PHRASES,
   LC_ALL: () => LC_ALL,
   POSTIMG7: () => POSTIMG7,
+  QUEUED_AT: () => QUEUED_AT,
   RYU: () => RYU,
   SCRUB_LEN: () => SCRUB_LEN,
   SCRUB_PICS: () => SCRUB_PICS,
@@ -1003,6 +1021,7 @@ expose({
   WATCHED_PAGES: () => WATCHED_PAGES,
   YOU_MENU: () => YOU_MENU,
   YOU_MENU_25: () => YOU_MENU_25,
+  act7: () => act7,
   carouselNames: () => carouselNames,
   carouselScen: () => carouselScen,
   chanTop7: () => chanTop7,
@@ -1032,6 +1051,7 @@ expose({
   post7: () => post7,
   prog7: () => prog7,
   ptOf: () => ptOf,
+  queueStory: () => queueStory,
   rowMid: () => rowMid,
   ryuName: () => ryuName,
   ryuPage7: () => ryuPage7,

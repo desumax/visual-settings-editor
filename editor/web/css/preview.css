@@ -68,7 +68,7 @@
 .c.fit.pressing::after { left: calc(var(--fl) - 4px); top: calc(var(--ft) - 4px); right: calc(var(--fr) - 4px); bottom: calc(var(--fb) - 4px); }
 .c.flash.flat { animation: none; }
 .c.flash.twice:not(.flat) { animation: flash var(--flash-ms) var(--ease) 2; }
-@keyframes flash { 0% { scale: 1; } 40% { scale: 1.12; } 100% { scale: 1; } } /* scale, not transform: a part centred with an inline translate (Paused overlay buttons, Gesture hints) jumped sideways */
+@keyframes flash { 0% { scale: 1; } 40% { scale: var(--pop-s, 1.12); } 100% { scale: 1; } } /* scale, not transform: a part centred with an inline translate (Paused overlay buttons, Gesture hints) jumped sideways */
 /* list rows sit in clipped groups, so the ring is drawn inside the row: it shows on all four sides */
 .attn { animation: attn var(--flash-ms) var(--ease) 2; }
 @keyframes attn { from { box-shadow: inset 0 0 0 2px rgba(62,166,255,.95); background-color: rgba(62,166,255,.22); } to { box-shadow: inset 0 0 0 2px rgba(62,166,255,0); background-color: transparent; } }
@@ -95,6 +95,8 @@
 /* the round backgrounds behind the player's control buttons and its time pill (Control buttons background opacity) */
 /* (--pbf, --pbs: the blur and the edge of Glass player controls; .tops: the top row, bare unless Top buttons background is on) */
 .ctrls .pbtn:not(.nobg), .ctrls .time { background: var(--pbg, transparent); -webkit-backdrop-filter: var(--pbf, none); backdrop-filter: var(--pbf, none); box-shadow: var(--pbs, none); }
+/* (liquid glass: the app's background, the light stage-glass.js draws for each size, the tint) */
+.ctrls.lq .pbtn:not(.nobg), .ctrls.lq .time { background: var(--pbo), var(--shine, var(--pbl)), var(--pbg); box-shadow: var(--shade, var(--pbs)); }
 .ctrls.bare .tops .pbtn { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
 .ctrls.bare .tops .ico { filter: drop-shadow(0 0 1.5px rgba(0,0,0,.55)); }
 .ctrls .ico { fill: var(--pic, #fff); }
@@ -153,6 +155,9 @@
 .zones.slide i { transition: width .25s var(--ease), left .25s var(--ease), right .25s var(--ease), height .25s var(--ease); }
 .zones i { position: absolute; top: 0; bottom: 0; background: rgba(164,201,255,.13); border: 1px dashed rgba(164,201,255,.55); }
 .canvas .sit { font-size: calc(11px * var(--tx, 1)); color: var(--m-primary); letter-spacing: .3px; min-height: 14px; transition: opacity 160ms var(--ease); }
+.endnote7 { position: absolute; left: 50%; bottom: 5px; transform: translateX(-50%); z-index: 45; max-width: calc(100% - 24px); box-sizing: border-box; padding: 4px 10px; border-radius: 14px; background: #000; border: 1px solid rgba(255,255,255,.35); color: #fff; font-size: 12px; line-height: 1.3; width: max-content; text-align: center; text-wrap: balance; pointer-events: none; opacity: 0; transition: opacity 160ms var(--ease); } /* (dom.js endNote) */
+.endnote7.show { opacity: 1; }
+.endnote7.beside { transform: translate(-50%, 50%); padding: 4px; } /* (dom.js placeNote) */
 .canvas .sit:empty { display: none; } /* no situation line: its room goes to the phones */
 .dev .dv-video { position: absolute; left: 0; right: 0; top: 0; height: 34%; transition: height .5s var(--ease); overflow: hidden; }
 .dev.land .dv-video { height: 100%; }
@@ -160,6 +165,11 @@
 .dev .dv-below i { display: block; height: 8px; border-radius: 3px; background: #2a2a2a; }
 .dev .dv-below i:nth-child(2) { width: 70%; }
 .dev.land .dv-below { opacity: 0; }
+/* (the screens of a turning phone are laid out for their own orientation, not the frame's: fullscreen.js turn) */
+.dev .scr7t.port .dv-video { height: 34%; }
+.dev .scr7t.land .dv-video { height: 100%; }
+.dev .scr7t.port .dv-below { opacity: 1; }
+.dev .scr7t.land .dv-below { opacity: 0; }
 /* The faded half phone (device() with a crop, CROP7 in stories/kit.js): the phone keeps its whole drawing,
    and --cut7 of it at one end takes no room (a negative margin) and is faded out (a mask, which covers the
    frame too). Turned on its side the phone is whole again: the cut slides to 0 with the turn.
@@ -249,6 +259,9 @@
    whatever choice is compared */
 /* (the unseen longest choice is the span's own content, so the span wraps and sizes as with that label in every layout;
    the label shown lies over it, centred, with the span's padding) */
+.duo7.gen .dl7 > span[data-room] { position: relative; } /* (a number's label: as wide as its widest value, unseen, with its own value over it; section-order.js duoSizer) */
+.duo7.gen .dl7 > span[data-room]::before { content: attr(data-room); visibility: hidden; }
+.duo7.gen .dl7 > span[data-room] > span { position: absolute; inset: 0; padding: inherit; text-box: inherit; text-align: center; white-space: nowrap; }
 .duo7.gen .dl7 > span[data-sz] { position: relative; }
 .duo7.gen .dl7 > span[data-sz]::before { content: attr(data-sz); visibility: hidden; }
 .duo7.gen .dl7 > span[data-sz] > .dlx7 { position: absolute; inset: 0; padding: inherit; display: flex; align-items: center; justify-content: center; text-align: center; text-wrap: balance; font-size: calc(100% * var(--fit7, 1)); overflow-wrap: normal; }

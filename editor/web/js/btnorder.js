@@ -6,8 +6,9 @@
 // it saw (…_discovered, JSON of id and label) is used when it can be read, so the ids are the phone's own.
 import "./parts.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
-import { V, mergedOn, state } from "./core.js";
+import { I, V, mergedOn, state } from "./core.js";
 import { PARTS } from "./parts.js";
+import { VS_ICO, spdNum, spdStart } from "./stories/playback-more.js";
 
 const SWAP_KEY = "morphe_swap_create_with_notifications_button", YOU_KEY = "morphe_move_you_button_to_toolbar";
 // (Move You button to toolbar, Morphe 2.8: You is a button of the toolbar instead, NavigationBarPatch.modifyToolbarButtons)
@@ -40,7 +41,8 @@ const BTNS = {
     ...(you ? [YOU] : []),
   ],
   // Button positions (PlayerButtonsLayout, Morphe 2.9): Morphe's buttons of the player in PlayerButton's own order; the
-  // "|" is where the bottom row begins. A 5th item: the setting that must be on too
+  // "|" is where the bottom row begins. A 5th item: the setting that must be on too. The scale button's icon is the scale that
+  // is set, as in the player (the speed button shows text there: orderIco)
   morphe_player_buttons_layout: () => [
     ["DEARROW_VOTE", "DeArrow", "arrow", "morphe_dearrow_vote_button"],
     ["SPONSOR_BLOCK_CREATE_SEGMENT", "SponsorBlock", "sblogo", "morphe_sb_player_button", "morphe_sb_enabled"],
@@ -56,7 +58,7 @@ const BTNS = {
     [ROW_LINE, "Bottom of the player", null, null],
     ["AUTOPLAY", "Autoplay", "toggle", "morphe_autoplay_control"],
     ["COPY_VIDEO_LINK", "Copy video link", "link", "morphe_copy_video_link_button"],
-    ["FULLSCREEN_VIDEO_SCALE", "Video scale", "crop", "morphe_fullscreen_video_scale_button"],
+    ["FULLSCREEN_VIDEO_SCALE", "Video scale", VS_ICO[state.morphe_fullscreen_video_scale] || VS_ICO.DEFAULT, "morphe_fullscreen_video_scale_button"],
     ["FULLSCREEN_VIDEO_ALIGNMENT", "Video alignment", "layout", "morphe_fullscreen_video_alignment_button"],
     ["GHOST_PLAY", "Ghost mode", "ghost", "morphe_ghost_play_player_button", "morphe_ghost_play_enabled"],
     ["MUTE_VIDEO", "Mute video", "vol", "morphe_mute_video_button"],
@@ -101,7 +103,9 @@ function playerLayout(get = V) {
   });
   return [...rows[0], ROW_LINE, ...rows[1]].map(id => all[at(id)]);
 }
-const layoutList = get => playerLayout(get).map(([id, label, icon, s, also]) => ({ id, label, icon, line: id === ROW_LINE, shown: id === ROW_LINE || !!state[s] && (!also || !!state[also]) }));
+// (mergedOn: Morphe 2.9 has the speed, scale and quality buttons as lists)
+const layoutOn = s => !!state[s] || mergedOn(s, x => state[x]);
+const layoutList = get => playerLayout(get).map(([id, label, icon, s, also]) => ({ id, label, icon, line: id === ROW_LINE, shown: id === ROW_LINE || layoutOn(s) && (!also || !!state[also]) }));
 // (from here to orderList, the setting's row and dialog: your settings, also while the preview shows Original)
 // every button of the list: the preview's own, or the ones the app saved it saw (with the preview's icon when known)
 function buttonsOf(k) {
@@ -112,6 +116,8 @@ function buttonsOf(k) {
   if (!Array.isArray(seen) || !seen.length) return own.map(([id, label, icon, s]) => ({ id, label, icon, shown: isShown(s, saved) }));
   return seen.filter(b => b && b.id).map(b => { const o = own.find(x => x[0] === b.id); return { id: b.id, label: b.label || b.id, icon: o ? o[2] : null, shown: o ? isShown(o[3], saved) : true }; });
 }
+// what a button of the list is drawn as: its icon, or the text the player's own button has (the speed)
+const orderIco = b => b.id === "PLAYBACK_SPEED" ? `<b class="ordtx">${spdNum(spdStart(x => state[x]))}</b>` : b.icon ? I(b.icon) : "";
 // what the setting's row draws of it: the buttons shown (Button positions with none on: words in their place)
 const orderRow = k => { const on = orderList(k).filter(b => b.shown); return on.every(b => b.line) ? [{ words: "No buttons on" }] : on; };
 // The list with no saved order: the buttons shown, then the others (what Reset gives back)
@@ -149,6 +155,7 @@ export {
   fixedParts,
   inOrder,
   isShown,
+  orderIco,
   orderList,
   orderRow,
   orderValue,
@@ -170,6 +177,8 @@ expose({
   inOrder: () => inOrder,
   isShown: () => isShown,
   layoutList: () => layoutList,
+  layoutOn: () => layoutOn,
+  orderIco: () => orderIco,
   orderList: () => orderList,
   orderRow: () => orderRow,
   orderValue: () => orderValue,

@@ -28,7 +28,16 @@ import { buildMembers, sectionKeys, sectionOf } from "./stories/members.js";
 import { renderBar } from "./list.js";
 import { setPicker } from "./list-menu.js";
 import { entryLabelOf, sameVal } from "./list-controls.js";
-import { blockerOf, liveNeeds, toldOtherwise, unmetClauses } from "./list-needs.js";
+import {
+  blockerOf,
+  kin,
+  liveNeeds,
+  moreKeys,
+  nameAmong,
+  openSides,
+  toldOtherwise,
+  unmetClauses,
+} from "./list-needs.js";
 import { renderList, rowHTML } from "./list-render.js";
 import {
   fillPaint,
@@ -51,6 +60,7 @@ import {
   dlgOnClose,
   openDialog,
   pendingRestart,
+  popWords,
   restartDialog,
   setDlgOnClose,
   webLeave,
@@ -201,23 +211,29 @@ const askFirst = (k, go) => { if (!leavesHeld(k) || !flushWarning(go)) go(); };
 const borrowed = {};
 // Every setting it still needs is in the popup, in the order Morphe's rule names them (Glass
 // miniplayer's popup offered only the glass navigation bar; Minimal or Minimal 2 in Miniplayer type comes first).
+// From the "More" of a setting that is open it has what keeps it open: every such setting of another screen changed here, and
+// of a list only the choices that keep it open. A switch has its other side, the way back, and the text says what that does.
 function borrowPopup(k, target) {
+  const held = parentsOk(k) ? moreKeys(k) : [];
   const un = parentsOk(k) ? [] : unmetClauses(k), inRule = c => [...new Set([...c.matchAll(/S\("([^"]+)"\)/g)].map(m => m[1]))].filter(x => PREF[x] && inVersion(x) && x !== k);
   const classic = (toldOtherwise(k) ? [] : PREF[k].parents).filter(x => x.key === target || x.mode !== "any" && PREF[x.key] && (x.mode === "not") === !!state[x.key]);
   // (a setting newer than the catalogue has no rule here: Morphe's own answer names all it needs and the side of each)
   const live = classic.length || un.some(c => inRule(c).length) || parentsOk(k) ? [] : liveNeeds(k), side = Object.fromEntries(live.map(([x, want]) => [x, want ?? !state[x]]));
-  const keys = [...new Set([...classic.map(x => x.key), ...un.flatMap(inRule), ...live.map(n => n[0]), target])];
+  const keys = held.length ? [...held] : [...new Set([...classic.map(x => x.key), ...un.flatMap(inRule), ...live.map(n => n[0]), target])];
   // (what locks one of these comes first, in the same pop-up)
-  for (let i = 0; i < keys.length && keys.length < 9; i++) { const b = parentsOk(keys[i]) ? null : blockerOf(keys[i]); if (b && b !== k && !keys.includes(b)) keys.splice(i--, 0, b); }
+  for (let i = 0; !held.length && i < keys.length && keys.length < 9; i++) { const b = parentsOk(keys[i]) ? null : blockerOf(keys[i]); if (b && b !== k && !keys.includes(b)) keys.splice(i--, 0, b); }
+  const all = [...kin(k), ...keys], name = x => nameAmong(x, all); // (two of the same title told apart, in the rows as in the words)
   // The choices of x that unlock k. Only these are offered (Max, Dec 27, Custom activity name: "the feature only enables if
   // "custom" is selected so why are the other options presented?"); all of them where the rule doesn't tell them apart
   const fits = Object.fromEntries(keys.map(x => { const cs = un.filter(c => inRule(c).includes(x)), all = (entriesFor(x) || []).map(e => String(e.value));
+    if (held.length) return [x, PREF[x].type === "boolean" ? null : openSides(k, x).map(String)];
     const ok = all.filter(v => cs.every(c => { try { return evalRule(c, y => y === x ? coerce(x, v) : ruleVal(y)); } catch { return true; } }));
     return [x, cs.length && ok.length && ok.length < all.length ? ok : null]; }));
   // The side of a switch that k, or another setting of this pop-up, needs (Dec 27, Player and miniplayer buttons: it said
   // "Player controls background Hide", the very thing that kept Glass player controls background locked in it)
   const clauses = Object.fromEntries([k, ...keys].map(y => [y, y === k ? un : unmetClauses(y)]));
   const needOn = Object.fromEntries(keys.map(x => {
+    if (held.length) return [x, !!state[x]];
     for (const y of [k, ...keys]) { if (y === x) continue;
       const q = PREF[y].parents.find(q => q.key === x), c = clauses[y].find(c => inRule(c).includes(x));
       if (q && (y !== k || classic.includes(q))) return [x, q.mode !== "not"];
@@ -228,23 +244,28 @@ function borrowPopup(k, target) {
   const wants = x => PREF[x].type === "boolean" ? esc(stateWord(x, needOn[x])) : fits[x] && fits[x].length < 4 ? choice(x) : "";
   // One choice of a list unlocks it: a two-way toggle from the choice it has to that one, like the switches here (a lone
   // pill that is not lit says neither what is set now nor what to do with it: Max, Dec 27, "I didn't like the fix")
-  const first = Object.fromEntries(keys.map(x => [x, state[x]]));
+  // (where it has that one already, the other side is its default, or the first other choice)
+  const first = Object.fromEntries(keys.map(x => { const f = fits[x]; if (!f || f.length !== 1 || String(state[x]) !== f[0]) return [x, state[x]];
+    const others = (entriesFor(x) || []).map(e => String(e.value)).filter(v => v !== f[0]); return [x, coerce(x, others.find(v => sameVal(v, defaults[x])) ?? others[0] ?? f[0])]; }));
   const oneHTML = x => { const on = String(state[x]) === fits[x][0], [l0, l1] = [first[x], fits[x][0]].map(v => esc(entryLabelOf(x, v)));
-    return `<button class="lt7" role="switch" data-one="${x}" aria-checked="${on}" data-at="${on ? "r" : "l"}" data-tone="pos" aria-label="${esc(shownTitle(x))}: ${on ? l1 : l0}"><i></i><span>${l0}</span><span>${l1}</span></button>`; };
-  const rows = () => { const d = document.createElement("div"), pop = new Set(keys); d.innerHTML = keys.map(x => rowHTML(x, false, pop).replace('class="row', 'class="row inpop')).join("");
+    return `<button class="lt7" role="switch" data-one="${x}" aria-checked="${on}" data-at="${on ? "r" : "l"}" data-tone="pos" aria-label="${esc(name(x))}: ${on ? l1 : l0}"><i></i><span>${l0}</span><span>${l1}</span></button>`; };
+  const rows = () => { const d = document.createElement("div"), pop = Object.assign(new Set(keys), { name }); d.innerHTML = keys.map(x => rowHTML(x, false, pop).replace('class="row', 'class="row inpop')).join("");
     d.querySelectorAll(".opt[data-set]").forEach(o => { const f = fits[o.dataset.set]; if (f && !f.includes(o.dataset.val)) o.remove(); });
     keys.forEach(x => { const c = fits[x] && fits[x].length === 1 && d.querySelector(`[data-row="${x}"] .ctl`); if (c) { c.className = "ctl onelt"; c.innerHTML = oneHTML(x); } });
     return d.innerHTML; };
   // Several of which one is enough are in the list below, not named again (Max, Dec 28, Unblurred thumbnails: "description of
   // this pop up is gigantic")
-  const either = un.length === 1 && un[0].includes("||") || live.length > 1 && live.every(n => n[1] == null), say = x => `<b>${esc(shownTitle(x))}</b> ${wants(x)}`.trim();
+  const either = un.length === 1 && un[0].includes("||") || live.length > 1 && live.every(n => n[1] == null), say = x => `<b>${esc(name(x))}</b> ${wants(x)}`.trim();
   const must = either ? keys.filter(x => classic.some(q => q.key === x)) : keys, any = keys.filter(x => !must.includes(x)), how = [...new Set(any.map(x => wants(x).replace(/^set to (?=anything but).*|^set to /, "")))];
   const one = how.length === 1 && how[0] ? ` to <b>${how[0]}</b>` : "", few = any.length < 3 && any.map(say).join(" or ");
+  const back = held.filter(x => !fits[x] || fits[x].length === 1), places = [...new Set(held.map(sectionOf))].map(s => SECTIONS.find(z => z.id === s)?.title).filter(Boolean);
+  const heldSay = () => parentsOk(k) ? `Available with ${held.map(say).join(" and ")}, on the ${places.map(t => `<b>${esc(t)}</b>`).join(" and ")} screen${places.length > 1 ? "s" : ""}.${back.length ? ` ${back.length > 1 ? "Changing one" : held.length > 1 ? `Changing <b>${esc(name(back[0]))}</b>` : "Changing it"} locks this setting again.` : ""}`
+    : `Locked: needs ${held.filter(x => PREF[x].type === "boolean" ? !!state[x] !== needOn[x] : !fits[x].includes(String(state[x]))).map(say).join(" and ")}.`;
   const needs = few === false && !must.length ? (one ? `Set any one of these${one}` : "Change any one of these") : "Needs " + [...must.map(say), few === false ? `any one of the others${one && " set" + one}` : few].filter(Boolean).join(" and ");
   // (where it lives is said only when that is another screen than k's own)
   const away = keys.length === 1 && sectionOf(target) !== sectionOf(k) && SECTIONS.find(z => z.id === sectionOf(target));
   openDialog(`<h2 id="dlgTitle">${esc(shownTitle(k))}</h2>
-    <p class="dlgwhere">${needs}.${away ? ` It is on the <b>${esc(away.title)}</b> screen.` : ""}</p>
+    <p class="dlgwhere">${held.length ? heldSay() : `${needs}.${away ? ` It is on the <b>${esc(away.title)}</b> screen.` : ""}`}</p>
     <div class="dlglist">${rows()}</div>
     <div class="acts"><button class="dbtn tonal" id="dDone">Done</button></div>`);
   const box = $("dlgBox");
@@ -257,7 +278,7 @@ function borrowPopup(k, target) {
   const after = (x, sure) => {
     if (sure !== true && confirmChange(x, was[x], () => after(x, true))) return; // asks first (the question takes the popup's place)
     if (sectionOf(x) !== section) (borrowed[section] = borrowed[section] || new Set()).add(x);
-    const r = box.querySelector(".dlglist"), tgs = () => r ? [...r.querySelectorAll(".lt7")] : [], look = b => [b.dataset.at, b.dataset.tone].join(), old = tgs().map(look); if (r) r.innerHTML = rows();
+    const r = box.querySelector(".dlglist"), tgs = () => r ? [...r.querySelectorAll(".lt7")] : [], look = b => [b.dataset.at, b.dataset.tone].join(), old = tgs().map(look); if (r) { r.innerHTML = rows(); popWords(r); } if (held.length) box.querySelector(".dlgwhere").innerHTML = heldSay();
     tgs().forEach((b, i) => { if (old[i] && old[i] !== look(b)) toggleGlide(b, old[i], look(b), v => { [b.dataset.at, b.dataset.tone] = v.split(","); }); });
     // The list behind takes the change once the popup has gone: redrawn under it, every card it unlocked (all of
     // YouTube's entries for Settings button) opened behind the popup's frosted glass, which had to blur the moving
@@ -266,9 +287,9 @@ function borrowPopup(k, target) {
     setTimeout(() => { // (the unlocked setting shows in the popup a moment first)
       closeDialog();
       setTimeout(() => { // (once the popup has shrunk away)
-        const row0 = document.querySelector(`[data-row="${k}"]`); if (row0) scrollRowIntoView(k);
-        ulkMust.add(k); commit(); // (the card asked for opens even while the scroll is still bringing it into view)
-        const row = document.querySelector(`[data-row="${k}"]`); if (row) unlockFx(row); ulkMust.delete(k); select(k);
+        const row0 = document.querySelector(`[data-row="${k}"]`), shut = !held.length || !!row0?.classList.contains("dis"); if (row0) scrollRowIntoView(k);
+        if (shut) ulkMust.add(k); commit(); // (the card asked for opens even while the scroll is still bringing it into view)
+        const row = document.querySelector(`[data-row="${k}"]`); if (row && shut) unlockFx(row); ulkMust.delete(k); select(k); // (More: another choice of what it needs, nothing unlocks)
       }, DLG_CLOSE_MS + 20);
     }, 350);
   };

@@ -914,6 +914,18 @@ final class WebEditorDialog extends Dialog {
             return LiveSettings.available().toString();
         }
 
+        /** Where the last visit was left ({@link LastPlace}); "": nowhere, the editor opens fresh. Read once per page. */
+        @JavascriptInterface
+        public String place() {
+            return LastPlace.take();
+        }
+
+        /** Where the user is now, told whenever it changes: the screen under the editor can go without the page being asked. */
+        @JavascriptInterface
+        public void keepPlace(String json, boolean atMenu) {
+            LastPlace.keep(json, atMenu);
+        }
+
         /** The menu rests, and what it looks like; "": the menu was left with another design than its kept picture ({@link MenuPicture#take}). */
         @JavascriptInterface
         public void menuLook(String look) {
@@ -1099,6 +1111,7 @@ final class WebEditorDialog extends Dialog {
         public void restart() {
             Utils.runOnMainThread(() -> {
                 PendingChanges.clear();
+                LastPlace.clear(); // (also should YouTube live on)
                 Utils.restartApp(activity);
             });
         }

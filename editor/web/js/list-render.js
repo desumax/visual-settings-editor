@@ -2,7 +2,7 @@
 // Drawing the list: rows, shared cards, order by place in the preview, renderList, unlocking.
 import "./list-fit.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
-import { $, rowTexts, swapRowTexts } from "./dom.js";
+import { $, pxRect, rowTexts, swapRowTexts } from "./dom.js";
 import { cssNum } from "./motion.js";
 import {
   A,
@@ -67,7 +67,16 @@ import {
   pickControl,
   wwToggle,
 } from "./list-controls.js";
-import { availKeys, blockerOf, borrowedParent, editorRuleUnmet, needText, partLine, shortNeed } from "./list-needs.js";
+import {
+  availKeys,
+  blockerOf,
+  editorRuleUnmet,
+  moreKeys,
+  nameFor,
+  needText,
+  partLine,
+  shortNeed,
+} from "./list-needs.js";
 import { ACTION_ROWS, LINK_PAGES, NOTE_CARD, TAP_LINK, actionFor, isNote, linkFor, pickable } from "./list-dialogs.js";
 import {
   AREA_BOX,
@@ -126,7 +135,8 @@ import { afterBusy, fitSums } from "./interactions.js";
 import { SIZE_MS, sizeAnim, sizeSnap } from "./select.js";
 
 // the title a row shows in the list: shortened in a two-column family, the family's word added to its parent
-function rowTitle(k) {
+function rowTitle(k, pop) {
+  if (pop) return pop.name ? pop.name(k) : shownTitle(k); // (in a pop-up nothing round it says the word its group left out: "Customize portrait")
   if (underMain(k)) return shownTitle(k);
   if (FAMILY[k]) return AREA_OVER[k] || areaRowTitle(k);
   if (AREA_WIDE[k] && areaWordOf(k)) return areaRowTitle(k); // (a box's full-width card: only the box's part word goes)
@@ -148,7 +158,7 @@ const lresetHTML = (k, dis) => { const same = String(state[k] ?? "") === String(
 // so none is drawn locked there, and none leads anywhere: "it has a more button in this popup that does nothing")
 function rowHTML(k, live, pop) {
   const p = PREF[k]; const a = A[k];
-  const under = underMain(k), dis = !under && !parentsOk(k) && !(pop && pop.has(k)); // (under a tab's main switch: drawn as usable, greyed by markUnder)
+  const under = !pop && underMain(k), dis = !under && !parentsOk(k) && !(pop && pop.has(k)); // (under a tab's main switch: drawn as usable, greyed by markUnder)
   const isBool = p.type === "boolean";
   // an info row Morphe still stores a value for (a picked file, a channel whitelist) keeps its editor
   // (Morphe draws these with its own slider, picker or list dialog; any one with a value type has an editor here)
@@ -172,23 +182,23 @@ function rowHTML(k, live, pop) {
   // setting unlocks, the lock breaks and the cover opens from the middle to both ends (unlockFx)
   if (dis) { if (right) right = withLock(right); else if (ctl) ctl = withLock(ctl); }
   let lreset = "";
-  const sole = !info && isListBox(k) && DIRECT_PARENT[k] && soleList(DIRECT_PARENT[k]) === k;
+  const sole = !pop && !info && isListBox(k) && DIRECT_PARENT[k] && soleList(DIRECT_PARENT[k]) === k;
   if (!info && isListBox(k)) { right = ""; if (!sole) lreset = lresetHTML(k, dis); }
   const lk = right && soleList(k); if (lk) right += `<div class="sreset"><div>${lresetHTML(lk, !parentsOk(lk))}</div></div>`;
   const note = isNote(k);
   const cls = note ? ["row", "note", live ? "live" : "fallback"] : ["row", live ? "live" : "fallback"];
   if (sole) cls.push("lsole");
-  if (under) cls.push("under"); else if (k === mainSwitch()) cls.push("mainsw");
-  if (selected === k) cls.push("sel");
+  if (under) cls.push("under"); else if (!pop && k === mainSwitch()) cls.push("mainsw");
+  if (selected === k && !pop) cls.push("sel");
   if (dis) cls.push("dis");
   if (dis && relockQuiet.has(k)) cls.push("closing"); // (its lock still closing: holdRelocks)
-  if (PARENT_OF[k] && !under) { if (peeking(k)) cls.push("peek"); else if (!kidVisible(k) && !relockHeld(k)) cls.push("hide"); }
+  if (PARENT_OF[k] && !under && !pop) { if (peeking(k)) cls.push("peek"); else if (!kidVisible(k) && !relockHeld(k)) cls.push("hide"); }
   if (live && (a.kind === "vis" || a.kind === "overlay") && isHideKey(k) === !!state[k]) cls.push("offstate");
   let sum = info ? (fmtSum(k, String(p.summary || (DYN_SUMMARY[k] ? DYN_SUMMARY[k]() : ""))).replace(LINK_PAGES[k] ? TAP_LINK : /\s*Tap here to open \S+\s*$/, "") || (p.type === "screen" ? "Opens a sub-screen in Morphe settings" : "")) : summaryFor(k); // (no "Information" filler: Dec 11, Max: "pointless?") // the link has its own button (linkFor)
-  if (sbColor(k) && sum === SB_SUM) sum = ""; // (said once over the categories: SB_SAYS)
+  if (sbColor(k) && !pop && sum === SB_SUM) sum = ""; // (said once over the categories: SB_SAYS)
   const more = under && underNeed.get(k); // (what else it needs)
   const blk = dis ? blockerOf(k) : null;
-  const bp = dis || pop ? null : borrowedParent(k);
+  const bp = dis || pop ? null : moreKeys(k)[0];
   // a lock on one of YouTube's own settings leads there too ("there's no button to take the user to the
   // correct setting"): in the app it opens YouTube's settings, elsewhere it says where the setting is (press.js)
   const ytLock = dis && !blk ? editorRuleUnmet(k) : null;
@@ -196,24 +206,31 @@ function rowHTML(k, live, pop) {
   const goto = quiet ? "" : more && more.away ? `<button class="goto" data-goto="${k}">Take me ${I("arrow")}</button>` : ytLock && ytLock.yt ? `<button class="goto" data-ytgo="${k}" title="${esc(ytLock.need)}">Take me ${I("arrow")}</button>`
     // ("Take me" wherever the setting that unlocks it is: Dec 11, Max: "I like take me better because it's shorter")
     : blk && !groupLocked(k) ? `<button class="goto" data-goto="${k}">Take me ${I("arrow")}</button>`
-    : bp ? `<button class="goto more" data-more="${k}" data-target="${bp}" title="${esc(shownTitle(bp))}">More ${I("arrow")}</button>` : "";
+    : bp ? `<button class="goto more" data-more="${k}" data-target="${bp}" title="${esc(nameFor(k)(bp))}">More ${I("arrow")}</button>` : "";
   // locked: a short line under the title and description (the full reason is its tooltip). It sat between the locked
   // control and Take me and made the card tall (Dec 11, Max: "moving the orange/yellow sentence to under the
   // title/description ... to recover excessive vertical space on the setting pill"). None on a sub-setting that its
   // group's notice already explains (groupLocked).
-  const need = more ? `<div class="need3" title="${esc(more.text.replace(/<[^>]*>/g, ""))}">${more.short}</div>` : dis && !quiet && !groupLocked(k) ? `<div class="need3" title="${esc(needText(k).replace(/<[^>]*>/g, ""))}">${shortNeed(k)}</div>` : "";
+  const need = more ? `<div class="need3" title="${esc(more.text.replace(/<[^>]*>/g, ""))}">${more.short}</div>` : dis && !quiet && !groupLocked(k) && shortNeed(k) ? `<div class="need3" title="${esc(needText(k).replace(/<[^>]*>/g, ""))}">${shortNeed(k)}</div>` : "";
   const tags = isNewKey(k) ? NEW_TAG : "";
   const ownKids = !under && k !== mainSwitch() && KIDS[k], kids = ownKids ? ownKids.filter(x => kidVisible(x) || (x === peekKid && peekPar !== k)).length : 0;
   const kidbtn = kids ? `<button class="kidbtn" data-kidtoggle="${k}" aria-expanded="${!collapsed.has(k)}" aria-label="${kids} sub-options">${kids}${I("expand")}</button>`
     : ownKids ? kidLock(k, ownKids.length)
     : under || k === mainSwitch() ? "" : deepKidPill(k); // same footprint as the open/close button, so the card never changes width
-  const over = overOf(k) ? `<div class="over">${esc(overOf(k))}</div>` : "";
+  const over = overOf(k) && !(pop && rowTitle(k, pop) !== shownTitle(k)) ? `<div class="over">${esc(overOf(k))}</div>` : "";
   // (a locked card shows its lock once, on its control's cover; only a card with no control to cover keeps it beside
   // the title. two locks on Resolution on Quality button were redundant)
+  // "More" stands right of the title: on a card with no control on its right the title's line holds it (.ttlgo: beside the
+  // title's end where it fits, else on the next line), so it takes no column from the choices under it (Dec 31, Max, Launcher
+  // actions: "'more ->' should be to the right of the title to save space as it looks awkward"), and so does the Take me of
+  // such a card while it is locked. Under a toggle: fitMore.
+  // (--below: the gap what comes under the title keeps to it, 8 px of choices, 3 of the "Needs ..." line: the link may fill it, less a pixel for rounding)
+  const beside = goto && !right, below = sum ? "" : ` style="--below:${need ? 2 : 7}px"`;
+  const ttl = `<div class="ttl">${note ? I("info", "noteico") : ""}${ttlHTML(rowTitle(k, pop), (dis && !right && !ctl ? I("lock", "lk") : "") + tags + kidbtn)}</div>`;
   const segCol = sbColor(k); if (segCol) cls.push("segcol");
   return `<div class="${cls.join(" ")}" data-row="${k}" data-k="${k}" tabindex="0"${segCol ? ` style="--seg-col:${segCol};--seg-ink:${inkOn(segCol)}"` : ""}>
-    <div class="txt">${over}${lreset ? '<div class="ttlrow">' : ""}<div class="ttl">${note ? I("info", "noteico") : ""}${ttlHTML(rowTitle(k), (dis && !right && !ctl ? I("lock", "lk") : "") + tags + kidbtn)}</div>${lreset ? lreset + "</div>" : ""}
-      ${sum ? `<div class="sum">${sumHtml(sum)}</div>` : ""}${need}${partLine(k)}${ctl}</div>${right || goto ? `<div class="side">${right}${goto}</div>` : ""}</div>`;
+    <div class="txt">${over}${beside ? `<div class="ttlgo"${below}>${ttl}${lreset}${goto}</div>` : lreset ? `<div class="ttlrow">${ttl}${lreset}</div>` : ttl}
+      ${sum ? `<div class="sum">${sumHtml(sum)}</div>` : ""}${need}${partLine(k)}${ctl}</div>${right || goto && !beside ? `<div class="side">${right}${goto}</div>` : ""}</div>`;
 }
 // "Hide in comments" alone does not say what is hidden: the row carries its Morphe sub-screen's title
 // ("Filter bar") above its own. Rows of one such family that end up next to each other share one card
@@ -287,7 +304,8 @@ const overOf = k => {
   let o = overMemo.get(k); if (o === undefined) overMemo.set(k, o = overFor(k));
   return o;
 };
-const overFor = k => { const o = overRaw(k); if (!o) return ""; for (let p = DIRECT_PARENT[k] || PARENT_OF[k], n = 0; p && n < 6; p = DIRECT_PARENT[p] || PARENT_OF[p], n++) if (shownTitle(p) === o || title(p) === o) return ""; return o; };
+// (a row made while the app runs stands in the card of its own screen's switch, members.js: that says where it is)
+const overFor = k => { const o = overRaw(k); if (!o) return ""; if (PREF[k].fresh && PREF[PARENT_OF[k]]?.screen === PREF[k].screen) return ""; for (let p = DIRECT_PARENT[k] || PARENT_OF[k], n = 0; p && n < 6; p = DIRECT_PARENT[p] || PARENT_OF[p], n++) if (shownTitle(p) === o || title(p) === o) return ""; return o; };
 // A run of cards under one heading (shareCards) says the part word most of their titles end in once, as a card's
 // sub-settings do (kidWord): "Home tab", "Subscriptions tab", "Search tab" under DeArrow thumbnails read Home,
 // Subscriptions, Search (Max, Dec 9: the clean design drops a word repeated across a group). Worked out on the keys
@@ -305,15 +323,21 @@ function shareWords(list) {
     if (c >= KIDWORD_MIN) run.forEach(k => { SHARE_WORD[k] = w; });
   }
 }
-function shareCards(cards) {
+// head: the heading the cards stand under. A name that heading just said is not said again, over a run or over a lone row
+// ("AI channel filter" twice on the phone, over rows only Morphe there has: Max, Jan 2); after another run's name it is
+// said, or its rows would read as that one's.
+function shareCards(cards, head = "") {
   const keyOf = t => { const r = /^<div class="row[^"]*" data-row="([^"]+)"/.exec(t); return r ? r[1] : null; };
-  const out = [];
+  const out = [], last = t => t.split(" › ").pop().toLowerCase(); let said = last(head);
   for (let i = 0; i < cards.length;) {
+    const cap = /^<div class="subhead[^"]*" data-h="([^"]*)"/.exec(cards[i]); if (cap) said = last(cap[1]);
     const k = keyOf(cards[i]), o = k && overOf(k);
     let j = i + 1;
     if (o) while (j < cards.length && keyOf(cards[j]) && overOf(keyOf(cards[j])) === o) j++;
+    const drop = `<div class="over">${esc(o || "")}</div>`;
+    if (o && last(esc(o)) === said) { out.push(...cards.slice(i, j).map(t => t.replace(drop, ""))); i = j; continue; }
     if (j - i < 2) { out.push(cards[i]); i = j; continue; }
-    const drop = `<div class="over">${esc(o)}</div>`;
+    said = "";
     out.push(`<div class="shared" data-share="${esc(o)}"><div class="shead">${esc(o)}</div>${cards.slice(i, j).map(t => t.replace(drop, "")).join("")}</div>`);
     i = j;
   }
@@ -332,11 +356,11 @@ let posCache = { sec: null, pos: {} };
 function stagePositions() {
   const st = $("stage");
   if (posCache.sec === section || st.dataset.sec !== section) return posCache.pos;
-  const pos = {}, sr = st.getBoundingClientRect();
+  const pos = {}, sr = pxRect(st);
   st.classList.add("measure");
   const scroll = new Map();
   st.querySelectorAll("[data-k], [data-also]").forEach(e => {
-    const k = e.dataset.k || (e.dataset.also || "").split(" ")[0], r = e.getBoundingClientRect(); if (!r.width && !r.height) return;
+    const k = e.dataset.k || (e.dataset.also || "").split(" ")[0], r = pxRect(e); if (!r.width && !r.height) return;
     let y = r.top - sr.top, x = r.left - sr.left;
     for (let q = e.parentElement; q && q !== st; q = q.parentElement) {
       if (!scroll.has(q)) scroll.set(q, [q.scrollTop, q.scrollLeft]);
@@ -653,7 +677,7 @@ function readList(list, wantOpen) {
   const shownHere = list.dataset.view === section;
   const swWas = new Map(); if (shownHere) list.querySelectorAll("[data-sw], [data-lch]").forEach(x => swWas.set(swKey(x), [x.getAttribute("aria-checked"), x.dataset.at, x.dataset.tone]));
   // groups caught mid-fold by this render: their new box carries on from the height it had
-  const midFold = new Map(); if (foldingKids.size) list.querySelectorAll(".kids:not(.open)").forEach(b => { const h = b.getBoundingClientRect().height; if (h > .5 && foldingKids.has(b.dataset.kidsOf)) midFold.set(b.dataset.kidsOf, h); });
+  const midFold = new Map(); if (foldingKids.size) list.querySelectorAll(".kids:not(.open)").forEach(b => { const h = pxRect(b).height; if (h > .5 && foldingKids.has(b.dataset.kidsOf)) midFold.set(b.dataset.kidsOf, h); });
   // a locked card caught folding away (syncLocked, by the tap that also changed something) carries on from its height too
   const midGone = new Map(); if (shownHere && lastGone.sec === section) list.querySelectorAll(".gunit.going").forEach(b => { sizeSnap(b); if (!b._sizeFrom) return; const k = (b.dataset.row ? b : b.firstElementChild).dataset.row; midGone.set(k, b._sizeFrom); lastGone.keys.delete(k); });
   // descriptions that were unfolded stay unfolded through the redraw, without playing the unfold again
@@ -661,14 +685,14 @@ function readList(list, wantOpen) {
   // a sub-option that folds away inside a group that stays open keeps its old look while it folds:
   // drawn in its new state it showed a lock and its "Needs ..." line, grew, then shrank
   const oldKidRows = new Map(); if (shownHere) list.querySelectorAll(".kids .row:not(.hide)").forEach(r => oldKidRows.set(r.dataset.row, r.outerHTML));
-  const wasOpen = new Map([...list.querySelectorAll(".row > .txt > .sum.open")].map(e => [e.closest(".row").dataset.row, e.getBoundingClientRect().height]));
+  const wasOpen = new Map([...list.querySelectorAll(".row > .txt > .sum.open")].map(e => [e.closest(".row").dataset.row, pxRect(e).height]));
   // and one just let go (this tap selected another card) still folds: its card drawn new carries on from there (it was short at once)
-  const folding = new Map(); if (shownHere) list.querySelectorAll(".row > .txt > .sum.long:not(.open)").forEach(e => { if (e.getAnimations().length) folding.set(e.closest(".row").dataset.row, [e, e.getBoundingClientRect().height]); });
+  const folding = new Map(); if (shownHere) list.querySelectorAll(".row > .txt > .sum.long:not(.open)").forEach(e => { if (e.getAnimations().length) folding.set(e.closest(".row").dataset.row, [e, pxRect(e).height]); });
   const headsWere = shownHere ? shownHeads(list) : null;
   const onesWere = new Set(); if (shownHere) list.querySelectorAll(".shared[data-area] > .kin.fit1").forEach(b => onesWere.add(b.parentElement.dataset.area));
   // a locked card that unlocks loses its "Take me there" and its "needs ..." line: the card eases to its new
   // height and the two fade where they were, instead of the card snapping shorter
-  const lockedWas = new Map(); if (shownHere) list.querySelectorAll(".row.dis[data-row]").forEach(r => { const sd = r.querySelector(":scope > .side"); if (!sd || !r.offsetHeight || sd.offsetParent !== r) return; lockedWas.set(r.dataset.row, { h: r.offsetHeight, side: sd.cloneNode(true), x: sd.offsetLeft, y: sd.offsetTop, w: sd.offsetWidth }); });
+  const lockedWas = new Map(); if (shownHere) list.querySelectorAll(".row.dis[data-row]").forEach(r => { const sd = r.querySelector(":scope > .side, :scope > .txt > .ttlgo > .goto"); if (!sd || !r.offsetHeight || sd.offsetParent !== r) return; lockedWas.set(r.dataset.row, { h: r.offsetHeight, side: sd.cloneNode(true), x: sd.offsetLeft, y: sd.offsetTop, w: sd.offsetWidth }); });
   // and the reverse: an unlocked card that locks again eases to its locked height, its "needs ..." column fading in
   const quietWas = new Map(); relockWoke.forEach(k => { const r = list.querySelector(`.row[data-row="${k}"]`); if (r && r.offsetHeight) quietWas.set(k, r.offsetHeight); });
   const unlockedWas = new Map(); if (shownHere) list.querySelectorAll(".row[data-row]:not(.dis, .under)").forEach(r => { const k = r.dataset.row; if (PREF[k] && !parentsOk(k) && r.offsetHeight) unlockedWas.set(k, r.offsetHeight); });
@@ -853,11 +877,12 @@ function renderList() {
   if (unreviewed.length) parts.push(`<div class="sechead newhead" data-h="new">New settings<span class="nolive">${unreviewed.some(k => m.live.includes(k)) ? "Added by Morphe" : "Added by Morphe, no preview yet"}</span></div>`, (shareWords(unreviewed), shareCards(capNew(unreviewed).map(capped))));
   // the preview's places, measured here for the screens ordered by them (stagePositions reads the page)
   const pos = !byPlaceOf(section) && section !== "misc" ? stagePositions() : null;
+  let place = "";
   for (const pt of planList(section, unreviewed, pos)) {
-    if (pt.cards) shareWords(pt.cards), parts.push((mainSwitch() ? x => x : shareCards)(pt.cards.map(capped)));
+    if (pt.cards) shareWords(pt.cards), parts.push((mainSwitch() ? x => x : shareCards)(pt.cards.map(capped), place));
     else if (pt.head === "all") parts.push(`<div class="sechead" data-h="all">Settings</div>`);
     else if (pt.head === "more") parts.push(`<div class="sechead" data-h="more">More settings<span class="nolive">No live preview or animation</span></div>`);
-    else parts.push(`<div class="gtitle${bandAttrs(pt.place)}" data-h="${esc(pt.place)}">${esc(pt.place)} · <span class="gn">${pt.n}</span>${BAND_PILL}</div>`);
+    else place = esc(pt.place), parts.push(`<div class="gtitle${bandAttrs(pt.place)}" data-h="${esc(pt.place)}">${esc(pt.place)} · <span class="gn">${pt.n}</span>${BAND_PILL}</div>`);
   }
   const list = $("list");
   const was = readList(list, wantOpen), { headsWere, onesWere, duoWere, textsWere, titlesWere } = was;
@@ -909,8 +934,8 @@ function renderList() {
 // old side, and what is under them moves along. Rows only pushed down by one unfolding are left to that.
 const DUO = ".kids.open > .kin.duo2, .shared[data-share] > .kin.duo2";
 const duoRead = b => {
-  const o = b.getBoundingClientRect();
-  return { h: b.offsetHeight + (parseFloat(getComputedStyle(b).marginBottom) || 0), rows: new Map([...b.children].filter(r => r.dataset.row && r.offsetHeight).map(r => { const q = r.getBoundingClientRect(); return [r.dataset.row, { r, x: q.left - o.left, y: q.top - o.top, w: q.width }]; })) };
+  const o = pxRect(b);
+  return { h: b.offsetHeight + (parseFloat(getComputedStyle(b).marginBottom) || 0), rows: new Map([...b.children].filter(r => r.dataset.row && r.offsetHeight).map(r => { const q = pxRect(r); return [r.dataset.row, { r, x: q.left - o.left, y: q.top - o.top, w: q.width }]; })) };
 };
 const duoGoing = b => b.getAnimations({ subtree: true }).filter(a => a.id === "duo");
 const duoId = b => b.parentElement.dataset.kidsOf || b.parentElement.dataset.share;
@@ -950,7 +975,7 @@ function relockMorph(r, h0, h1 = r.offsetHeight, after = false) {
   const ease = "cubic-bezier(.4,0,.2,1)", wait = after ? 0 : 1;
   // (the line sits under the title now, .txt > .need3: Dec 11; it came in at once, mid-fold)
   const line = r.querySelector(":scope > .txt > .need3");
-  const parts = after ? [...r.querySelectorAll(":scope > .txt > .need3, :scope > .side > .need3, :scope > .side > .goto")] : [r.querySelector(":scope > .side.need, :scope > .side"), line].filter(sd => sd && sd.offsetParent);
+  const parts = after ? [...r.querySelectorAll(":scope > .txt > .need3, :scope > .side > .need3, :scope > .side > .goto, :scope > .txt > .ttlgo > .goto")] : [r.querySelector(":scope > .side.need, :scope > .side, :scope > .txt > .ttlgo > .goto"), line].filter(sd => sd && sd.offsetParent);
   if (r.classList.contains("dis")) parts.forEach(e => e.animate([{ opacity: 0, transform: "scale(.92)" }, { opacity: 1, transform: "none" }], { duration: ULK_MS * .45, delay: ULK_MS * .55 * wait, easing: after ? "ease-out" : "ease-in", fill: "backwards" }));
   if (Math.abs(h1 - h0) > 1) r.animate([{ height: h0 + "px", minHeight: "0px", overflow: "hidden" }, { height: h1 + "px", minHeight: "0px", overflow: "hidden" }], { duration: ULK_MS * .6, delay: ULK_MS * .4 * wait, easing: ease, fill: "backwards" });
 }

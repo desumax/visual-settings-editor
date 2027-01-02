@@ -4,10 +4,10 @@ import "./nav.js"; // runs first: the files keep their old order (tools/esm/conv
 import { expose } from "../env.js";
 import { ART, AV } from "../core.js";
 import { PARTS } from "../parts.js";
-import { at, device, fingerTo, part7, playerArea, scAgain, scStretch, scen, situation, tapF } from "./kit.js";
+import { at, device, fingerTo, frame7, part7, playerArea, scAgain, scStretch, scen, situation, tapF } from "./kit.js";
 import { VE } from "./version.js";
 import { pageRows, toast7 } from "../demos/more.js";
-import { acts7, big7, feed7, ico7, nav7, next7, row7 } from "./kit-more.js";
+import { acts7, big7, feed7, ico7, nav7, next7, row7, upAndDown7 } from "./kit-more.js";
 
 // ------------------------------------------------------------------ miniplayer gestures (scenarios)
 const miniDev = () => `${playerArea(3)}<div class="mp2" style="position:absolute;right:6px;bottom:20px;width:40px;height:23px;border-radius:4px;background:${ART[0]};box-shadow:0 2px 6px #000;transition:all .55s var(--ease)"></div><div style="position:absolute;left:0;right:0;bottom:0;height:14px;background:#0f0f0f;border-top:1px solid #333"></div>`;
@@ -52,19 +52,11 @@ scen("miniplayer", "miniplayer_snap_to_sides", (box, on) => {
 // Disable miniplayer moving on scroll (MiniplayerPatch.keepPositionOnBottomBarChange / keepPositionOnLayout): scrolling
 // the page hides the navigation bar, and YouTube moves the miniplayer down with it; On, it stays where it is
 scen("miniplayer", "miniplayer_disable_auto_move_on_scroll", (box, on) => {
-  box.innerHTML = device("port", pageRows(feed7(big7(3, "Building a tiny cabin") + row7(2, "Roof day!") + row7(4, "Night train to Bodø") + row7(1, "Rain on a tin roof") + row7(5, "Fjord timelapse")))
+  box.innerHTML = device("port", pageRows(feed7(big7(3, "Building a tiny cabin") + row7(2, "Roof day!") + row7(4, "Night train to Bodø") + row7(1, "Rain on a tin roof") + row7(5, "Fjord timelapse") + big7(7, "Meadow in June") + big7(0, "Lake at dusk") + big7(6, "Aurora timelapse")))
     + `<div class="mp2" style="position:absolute;right:6px;bottom:20px;width:40px;height:23px;border-radius:4px;background:${ART[0]};box-shadow:0 2px 6px #000;z-index:3"></div>${nav7()}`);
-  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), m = box.querySelector(".mp2"), pg = dev.querySelector(".pg7"), nav = dev.lastElementChild.previousElementSibling; const W = dev.clientWidth, H = dev.clientHeight;
+  const dev = box.querySelector(".dev"), m = box.querySelector(".mp2"), nav = dev.lastElementChild.previousElementSibling;
   const navBar = [...dev.children].find(e => e.style && e.style.bottom === "0px" && e.style.height === "16px") || nav;
-  at(300, () => fingerTo(f, W * .4, H * .7));
-  at(500, () => {
-    const o = { duration: 450 * scStretch, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" };
-    fingerTo(f, W * .4, H * .35, 450 * scStretch);
-    pg.animate([{ transform: "none" }, { transform: "translateY(-30px)" }], o);
-    navBar.animate([{ transform: "none" }, { transform: "translateY(100%)" }], o);
-    if (!on) m.animate([{ bottom: "20px" }, { bottom: "6px" }], o);
-  });
-  at(1100, () => f.classList.remove("show"));
+  upAndDown7(dev.querySelector(".pg7"), [[navBar, "translateY(100%)"], ...on ? [] : [[m, "translateY(14px)"]]]);
   return "";
 });
 // Dragging the miniplayer off the side tucks it into a thin tab at the edge (YouTube's horizontal drag).
@@ -77,7 +69,7 @@ const miniTuck = (box, situationText) => {
   m.style.overflow = "hidden";
   m.innerHTML = part7(PARTS.miniplayer.buttons, `<span class="mpi chg7" style="position:absolute;left:50%;top:50%;translate:-50% -50%;transition:left .55s var(--ease),translate .55s var(--ease);display:grid;place-items:center;width:11px;height:11px;border-radius:50%;background:rgba(0,0,0,.5)">${ico7("pause", 7)}</span>`, false, true) + `<div class="mpp" style="position:absolute;left:0;bottom:0;height:1.5px;width:22%;background:#f03"></div>`;
   const prog = m.querySelector(".mpp");
-  requestAnimationFrame(() => { prog.style.transition = `width ${9000 * scStretch}ms linear`; prog.style.width = "100%"; }); // playing
+  frame7(() => { prog.style.transition = `width ${9000 * scStretch}ms linear`; prog.style.width = "100%"; }); // playing
   const pause = () => { prog.style.width = getComputedStyle(prog).width; prog.style.transition = "none"; m.querySelector(".mpi").innerHTML = ico7("play", 7); };
   at(150, () => { fingerTo(f, W - 26, H - 31); f.classList.add("hold"); });
   // tucked: a strip stays at the edge, its pause / play mark moved onto the strip so the state still shows

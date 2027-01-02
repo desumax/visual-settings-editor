@@ -2,7 +2,7 @@
 // Pointer handling (tap, hold, drag), list controls, tabs and the menus.
 import "./keyboard.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
-import { $, textSwap } from "./dom.js";
+import { $, pxRect, textSwap, whileInHand } from "./dom.js";
 import {
   A,
   DRAWS_NOTHING,
@@ -55,6 +55,7 @@ import {
   setStageStale,
 } from "./list-menu.js";
 import {
+  TYPED,
   inlineSwOf,
   listChoose,
   listItems,
@@ -66,7 +67,7 @@ import {
   sameVal,
   setLchPeek,
 } from "./list-controls.js";
-import { availKeys, blockerOf } from "./list-needs.js";
+import { blockerOf, mayChange, nameFor, needText } from "./list-needs.js";
 import { choiceDialog, colorPop, orderDialog, pickDialog, runActionRow, textDialog } from "./list-dialogs.js";
 import { FILE_PICK, slideLine } from "./list-fit.js";
 import {
@@ -80,7 +81,7 @@ import {
   setPeekPar,
 } from "./list-render.js";
 import { GLIDE_REDUCED, bandBody, modeButtons, optGlide, optSnap, toggleBand, toggleGlide } from "./list-glide.js";
-import { commit, openResult, searching, setFromResults, setQuery, setSearch } from "./list-search.js";
+import { commit, openResult, searching, setFromResults, setSearch } from "./list-search.js";
 import { closeDialog, openDialog, popFrom, setCardTap } from "./list-popups.js";
 import { askFirst, borrowPopup, designPopup, seg3Snap } from "./list-changes.js";
 import { flashRow, highlight, scrollRowIntoView, snack, takeMeHigh, touchSel } from "./interactions.js";
@@ -96,6 +97,7 @@ import {
   goToSetting,
   menuCovers,
   openFor,
+  pointToParents,
   quickSection,
   select,
   selectQuiet,
@@ -222,7 +224,9 @@ window.addEventListener("click", e => {
 // a section band folds and unfolds what it heads (list-glide.js toggleBand)
 $("list").addEventListener("click", e => { const h = e.target.closest(".band"); if (h && !e.target.closest("button")) { e.stopPropagation(); toggleBand(h); } });
 $("list").addEventListener("keydown", e => { const h = e.target.closest && e.target.closest(".band"); if (h && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); toggleBand(h); } });
-$("list").addEventListener("click", e => { const b = e.target.closest("[data-act]"); if (b && !b.disabled) { e.stopPropagation(); const k = b.dataset.act; askFirst(k, () => { select(k, "list"); runActionRow(k); }); } });
+$("list").addEventListener("click", e => { const b = e.target.closest("[data-act]"); if (b && !b.disabled) { e.stopPropagation(); const k = b.dataset.act;
+  if (!parentsOk(k)) { tapFeel("lock"); pointToParents(k); snack(needText(k)); return; } // (locked: what it needs, as a locked switch says; in the app it said to update the patch)
+  askFirst(k, () => { select(k, "list"); runActionRow(k); }); } });
 $("list").addEventListener("change", e => {
   const inp = e.target.closest("input[data-file]"); if (!inp || !inp.files || !inp.files[0]) return;
   const k = inp.dataset.file, file = inp.files[0], fp = FILE_PICK[k];
@@ -358,16 +362,16 @@ $("list").addEventListener("click", e => {
     takeMeHigh(); // lands in the upper middle (interactions.js TAKE_ME_Y); the way back centres the unlocked card
     // "any of these" (brightness colour needs the left, right or top swipe on Brightness): every one
     // of them on this screen flashes and the note names them all, not just the first
-    const av = String(PREF[k].availability || ""), any = av.includes("||") ? availKeys(k).filter(x => PREF[x] && inVersion(x) && sectionOf(x) === section) : [];
+    const av = String(PREF[k].availability || ""), name = nameFor(k), any = av.includes("||") ? mayChange(k).filter(x => PREF[x] && inVersion(x) && sectionOf(x) === section) : [];
     if (any.length > 1) {
       goToSetting(target, () => any.forEach(x => document.querySelectorAll(`#list [data-row="${x}"]`).forEach(flashRow)));
-      const val = (av.match(/===\s*"([^"]+)"/) || [])[1], names = any.map(x => `<b>${esc(shownTitle(x))}</b>`);
+      const val = (av.match(/===\s*"([^"]+)"/) || [])[1], names = any.map(x => `<b>${esc(name(x))}</b>`);
       const list = names.slice(0, -1).join(", ") + " or " + names[names.length - 1];
       snack(val ? `Set ${list} to <b>${esc(entryLabel(any[0], val) || val)}</b>, and you'll be brought back` : `Change ${list}, and you'll be brought back`);
       return;
     }
     goToSetting(target);
-    snack(PREF[target].type === "boolean" ? `Switch <b>${esc(shownTitle(target))}</b> by holding it, and you'll be brought back` : `Change <b>${esc(shownTitle(target))}</b>, and you'll be brought back`);
+    snack(PREF[target].type === "boolean" ? `Switch <b>${esc(name(target))}</b> by holding it, and you'll be brought back` : `Change <b>${esc(name(target))}</b>, and you'll be brought back`);
     return;
   }
   const sw = e.target.closest("[data-sw]");
@@ -377,7 +381,7 @@ $("list").addEventListener("click", e => {
   const opt = e.target.closest("button.opt[data-set]:not([data-txtbtn])"); // (Custom opens its text: the click below)
   if (opt) { ensureMod(); const k = opt.dataset.set; touchSel(k); const before = state[k]; optSnap(opt); setPref(k, coerce(k, opt.dataset.val)); afterChange(k, before); optGlide(); }
 });
-$("list").addEventListener("input", e => {
+$("list").addEventListener("input", e => whileInHand(() => {
   const t = e.target; const k = t.dataset && t.dataset.set; if (!k || t.tagName === "SELECT") return;
   if (t.type === "range") { tapFeel("tick"); /* each input is a step: a light tick under the finger */ const f = t.max > t.min ? (t.value - t.min) / (t.max - t.min) : 0; t.style.setProperty("--pct", f * 100 + "%"); t.style.setProperty("--pf", f); } // the filled part of a styled track (it ends under the knob's middle)
   // a number box applies each keystroke straight away (the box keeps focus), like a slider does
@@ -403,7 +407,7 @@ $("list").addEventListener("input", e => {
     else { if (selected !== k) stopScenario(); setSelected(k); renderStage(); highlight(k, false); if (LIVE_HUD[k]) LIVE_HUD[k](); }
     if (SCN[k] && slid) liveScenario(k, JSON.parse(t.dataset.before)); // its comparison follows the slider
   }
-});
+}));
 $("list").addEventListener("click", e => { const b = e.target.closest("[data-color]"); if (b && !b.disabled) { e.stopPropagation(); const k = b.dataset.color; askFirst(k, () => { select(k, "list"); colorPop(k); }); } });
 // A colour while it is picked (colorPop, list-dialogs.js): saved and drawn at once, like a slider's steps; done: the
 // picker closed (OK, or the colour put back), which saves it for good and settles the preview.
@@ -416,15 +420,15 @@ function colorLive(k, v, before, done) {
   ensureMod(); setPref(k, v);
   const pill = document.querySelector(`#list [data-color="${CSS.escape(k)}"]`), lab = document.querySelector(`#list [data-val-of="${CSS.escape(k)}"]`);
   if (pill) pill.style.setProperty("--c", colCss(v)); if (lab) lab.textContent = v;
-  const run = () => {
+  const run = () => whileInHand(() => {
     colRaf = 0; const [kk, b] = colNext; colNext = null;
     // the setting's looping demo waits while the colour is picked, so the colour stays in view (it resumes on close)
     if (LIVE_HUD[kk] && selected === kk) { if (DEMOS[kk]) stopDemo(); LIVE_HUD[kk](); }
     else if (SCN[kk]) { setSelected(kk); liveScenario(kk, b); }
     else { if (selected !== kk) stopScenario(); setSelected(kk); renderStage(); highlight(kk, false); if (LIVE_HUD[kk]) LIVE_HUD[kk](); }
-  };
+  });
   colNext = [k, before];
-  if (done) { cancelAnimationFrame(colRaf); colRaf = 0; run(); commit(); if (selected === k && DEMOS[k]) startDemo(k); if (returnTo && !sameVal(before, v)) afterChange(k, before); return; }
+  if (done) { cancelAnimationFrame(colRaf); colRaf = 0; run(); whileInHand(commit); if (selected === k && DEMOS[k]) startDemo(k); if (returnTo && !sameVal(before, v)) afterChange(k, before); return; }
   if (!colRaf) colRaf = requestAnimationFrame(run); // one redraw a frame, however fast the knob moves
 }
 $("list").addEventListener("click", e => { const b = e.target.closest("[data-selbtn]"); if (b && !b.disabled) { const k = b.dataset.selbtn; askFirst(k, () => { select(k, "list"); choiceDialog(k); }); } });
@@ -436,11 +440,13 @@ $("list").addEventListener("change", e => {
   if (t.type === "text" && (typing?.f === t || t.closest(".typing7"))) { const v = t.value; afterTyping(() => { t.value = v; t.dispatchEvent(new Event("change", { bubbles: true })); }); return; }
   ensureMod();
   const before = "before" in t.dataset ? JSON.parse(t.dataset.before) : state[k]; delete t.dataset.before;
+  // a wheel pressed and let go again, or brought back to where it was: nothing to do, what plays goes on
+  if (t.type !== "text" && t.classList.contains("wsrc") && selected === k && !returnTo && sameVal(before ?? null, Number(t.value)) && sameVal(state[k] ?? null, before ?? null)) return;
   setPref(k, t.type === "range" || t.type === "number" ? Number(t.value) : t.type === "color" ? fromColor(k, t.value) : coerce(k, t.value));
   const slid = t.type === "range" || (t.type === "number" && t.classList.contains("wsrc") && !PREF[k].dialog); // (a wheel, input above; one Morphe asks about first keeps its question)
   // a wheel landing on a value Morphe's own row refuses (Time adjustment step at 0) is refused as a typed one is (afterChange)
   if (slid && !returnTo && changeRefused(k, before)) return;
-  if (slid || t.type === "color") { commit(); if (DRAWS_NOTHING.has(k)) { /* nothing to draw */ } else if (slid && selected === k) selectQuiet(k); else select(k); if (SCN[k] && slid) liveScenario(k, before); if (returnTo) afterChange(k, before); } else afterChange(k, before);
+  if (slid || t.type === "color") whileInHand(() => { commit(); if (DRAWS_NOTHING.has(k)) { /* nothing to draw */ } else if (slid && selected === k) selectQuiet(k); else select(k); if (SCN[k] && slid) liveScenario(k, before); if (returnTo) afterChange(k, before); }); else afterChange(k, before);
 });
 
 $("secPill").onclick = () => setPicker(!pickerOpen);
@@ -504,12 +510,12 @@ $("pickGrid").addEventListener("click", e => {
   const ui = e.target.closest("[data-ui]");
   if (ui) { if (ui.dataset.ui === theme || uiNo(ui.dataset.ui)) return; seg3Snap(undefined, ui.closest(".seg3")); uiPick(ui.dataset.ui); return; }
   if (e.target.closest("[data-group-toggle]")) {
-    const y0 = e.target.closest("[data-group-toggle]").getBoundingClientRect().top;
+    const y0 = pxRect(e.target.closest("[data-group-toggle]")).top;
     const was = grouped;
     menuSwap(() => {
       setGrouped(!grouped); renderBar();
       const tog = document.querySelector("#pickGrid [data-group-toggle]"), sw = tog && tog.querySelector(".lt7"); // drawn again: it glides from the old state
-      if (tog) $("picker").scrollTop += tog.getBoundingClientRect().top - y0; // the list of screens above changed length: the toggle stays under the finger
+      if (tog) $("picker").scrollTop += pxRect(tog).top - y0; // the list of screens above changed length: the toggle stays under the finger
       if (sw) toggleGlide(sw, String(was), String(grouped), v => groupTogglePut(sw, v));
     });
     renderStage(); store.save(); if (grouped) tutOnce("groups"); return;
@@ -543,7 +549,7 @@ function askOrderReset() {
 document.addEventListener("keydown", e => { 
   // Escape leaves what is on top, one layer at a time: the dialog, then the search, then the screen menu
   if (e.key !== "Escape" || e.defaultPrevented) return;
-  if ($("dlg").classList.contains("open")) closeDialog(); else if (searching) { setQuery(""); setSearch(false); } else setPicker(false);
+  if ($("dlg").classList.contains("open")) closeDialog(); else if (searching) setSearch(false); else setPicker(false);
 });
 function setMode(m) {
   const was = mode; setModeValue(m);
@@ -582,7 +588,7 @@ const COUNT_TXT = new Intl.NumberFormat("en-US"); // (toLocaleString makes one p
 // some sliders Morphe shows divided (15 is 1.5x: range.divisor); what is shown and typed is Morphe's figure
 const wheelDiv = k => PREF[k]?.range?.divisor || 1;
 const wheelShown = (w, v) => wheelDiv(w.k) > 1 ? (v / wheelDiv(w.k)).toFixed(1) : wheelFmt(v, w.step);
-const wheelTyped = (w, t) => { const d = wheelDiv(w.k), n = Number(String(t).replace(",", ".")); return d > 1 ? Math.round(n * d) : n; };
+const wheelTyped = (w, t) => { const d = wheelDiv(w.k), n = Number(String(t).replace(",", ".").replace(/^\s*[−–]/, "-")); return d > 1 ? Math.round(n * d) : n; };
 const wheelTxt = (w, v) => rangeLabel(w.k, v) || (w.scale ? COUNT_TXT.format(Number(v)) : wheelShown(w, v));
 // a typed count between two of the round ones: the wheel rests on the nearer one and shows the typed number there
 const offScale = (w, pos) => w.scale && Math.abs(pos - Math.round(pos)) > 1e-6;
@@ -678,11 +684,14 @@ function wheelSet(el, idx, final) {
   if (src.value !== v) { src.value = v; el.setAttribute("aria-valuenow", v); el.setAttribute("aria-valuetext", wheelTxt(w, v)); tapFeel("tick"); src.dispatchEvent(new Event("input", { bubbles: true })); }
   if (final && "before" in src.dataset) src.dispatchEvent(new Event("change", { bubbles: true }));
 }
+// (a number typed past the wheel's end, where Morphe takes it: the wheel reaches as far)
+const wheelTakes = w => TYPED[w.k] || [w.min, w.max];
+function wheelReach(el, v) { if (!TYPED[el.dataset.wheel] || !isFinite(v)) return; if (v < el.dataset.min) el.dataset.min = v; if (v > el.dataset.max) el.dataset.max = v; }
 // a value set from elsewhere (a check, Reset, the edit pill) turns the wheel to it
 $("list").addEventListener("input", e => {
   const t = e.target; if (!t.classList || !t.classList.contains("wsrc")) return;
   const el = t.parentElement.querySelector(".wheel"); if (!el || el._turning) return;
-  const w = wheelOf(el), i = wheelIdx(w, t.value); if (isFinite(i)) wheelPaint(el, i);
+  wheelReach(el, Number(t.value)); const w = wheelOf(el), i = wheelIdx(w, t.value); if (isFinite(i)) wheelPaint(el, i);
 }, true);
 const wheelClamp = (w, p) => Math.max(0, Math.min(w.n, p));
 // over: how far (in values) a fling carries past the value it comes to rest on before it settles back
@@ -717,7 +726,7 @@ const wheelRest = el => { const p = Number(el.dataset.pos); if (p % 1) wheelGlid
     // the first press on a wheel selects its setting and flashes its part; later presses on it don't
     // (a later press is not a tap on the card either: the comparison playing for it carries on, as it does while the
     // wheel turns, instead of starting over each time the wheel is taken again: Max comment length)
-    const k = el.dataset.wheel, fresh = selected !== k; if (fresh) { select(k, "list"); glideFresh(k); } else selectQuiet(k);
+    const k = el.dataset.wheel, fresh = selected !== k; if (fresh) { select(k, "list"); glideFresh(k); } else whileInHand(() => selectQuiet(k));
     // (on its default the right phone shows an example, 50 % beside a wheel at 0: it goes to the wheel's own value as the
     // finger lands, or the picture ran back from the example while the wheel already turned away from 0, Max, Dec 28;
     // a story already playing goes on, unless its picture glides from value to value)
@@ -778,16 +787,18 @@ function valueEdit(el) {
   const w = wheelOf(el), src = el.parentElement.querySelector(".wsrc"); if (!src) return;
   const app = $("app"), hadBar = app.classList.contains("barhidden");
   const pill = document.createElement("div"); pill.className = "vpill"; pill.setAttribute("role", "dialog"); pill.setAttribute("aria-label", shownTitle(w.k));
-  const div = wheelDiv(w.k), range = isFinite(w.max) ? `${wheelShown(w, w.min)} to ${wheelShown(w, w.max)}` : `${wheelShown(w, w.min)} or more`;
-  pill.innerHTML = `<div class="vpt"><b>${esc(shownTitle(w.k))}</b><span>${esc(range)}</span></div><input class="vpin" type="text" inputmode="${w.step < 1 || div > 1 ? "decimal" : "numeric"}" enterkeyhint="done" value="${esc(div > 1 ? wheelShown(w, src.value) : src.value)}" aria-label="${esc(shownTitle(w.k))}"><button class="vpok" aria-label="Done">${I("check")}</button>`;
+  const div = wheelDiv(w.k), range = TYPED[w.k] ? "Any whole number" : isFinite(w.max) ? `${wheelShown(w, w.min)} to ${wheelShown(w, w.max)}` : `${wheelShown(w, w.min)} or more`;
+  pill.innerHTML = `<div class="vpt"><b>${esc(shownTitle(w.k))}</b><span>${esc(range)}</span></div><div class="vpe"><span class="vpf${w.min < 0 ? " signed" : ""}"><input class="vpin" type="text" inputmode="${w.step < 1 || div > 1 ? "decimal" : "numeric"}" enterkeyhint="done" value="${esc(div > 1 ? wheelShown(w, src.value) : src.value)}" aria-label="${esc(shownTitle(w.k))}">${w.min < 0 ? `<button class="vpsg" tabindex="-1" aria-label="Change the sign">±</button>` : ""}</span><button class="vpok" aria-label="Done">${I("check")}</button></div>`;
   app.appendChild(pill);
   vEdit = { el, src, pill, k: w.k, hadBar, before: src.value };
   window.vEditing = true; app.classList.add("barhidden", "vediting"); document.body.classList.add("vediting"); // the preview stays in view above the keyboard
-  const inp = pill.querySelector(".vpin");
+  const inp = pill.querySelector(".vpin"), wide = () => pill.style.setProperty("--n", inp.value.length); wide(); // the field is as wide as its number
   // (held from the top, so it glides up with the keyboard and stays when the page then ends at the keyboard's edge: it
   // stood behind the rising keyboard and jumped over it)
-  const place = () => { const a = app.getBoundingClientRect(), k = a.height / (app.offsetHeight || 1) || 1; 
-    const was = parseFloat(pill.style.top), y = Math.round((Math.min(a.bottom, kbEdge()) - a.top) / k - 10 - pill.offsetHeight); if (y === was) return;
+  const place = () => { const a = app.getBoundingClientRect(), k = a.height / (app.offsetHeight || 1) || 1, end = (Math.min(a.bottom, kbEdge()) - a.top) / k - 10;
+    const [name, edit] = pill.children; pill.style.setProperty("--room", end - 10 + "px");
+    if (edit.offsetTop >= name.offsetTop + name.offsetHeight) pill.style.setProperty("--room", end - 20 - edit.offsetHeight + "px"); // (the field on a line of its own)
+    const was = parseFloat(pill.style.top), y = Math.round(end - pill.offsetHeight); if (y === was) return;
     const from = isNaN(was) ? 0 : was + (parseFloat(String(getComputedStyle(pill).translate).split(/\s+/)[1]) || 0) - y;
     pill.style.top = y + "px"; if (from && !GLIDE_REDUCED.matches) pill.animate([{ translate: `0 ${from}px` }, { translate: "0 0" }], { duration: 460, easing: getComputedStyle(document.documentElement).getPropertyValue("--spring").trim() || "ease-out" }); };
   place(); vEdit.place = place;
@@ -795,12 +806,16 @@ function valueEdit(el) {
   popFrom(pill, el, true);
   inp.focus({ preventScroll: true }); inp.select();
   inp.addEventListener("input", () => {
-    const v = wheelTyped(w, inp.value), ok = inp.value.trim() !== "" && isFinite(v) && v >= w.min && v <= w.max;
-    pill.classList.toggle("bad", inp.value.trim() !== "" && !ok);
+    wide(); place(); // (a longer number takes room from the name, which may take another line)
+    const v = wheelTyped(w, inp.value), some = !/^\s*[-−–]?$/.test(inp.value), [lo, hi] = wheelTakes(w), ok = some && isFinite(v) && v >= lo && v <= hi;
+    pill.classList.toggle("bad", some && !ok);
     if (ok) { src.value = String(v); src.dispatchEvent(new Event("input", { bubbles: true })); }
   });
   inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); vEditClose(true); } else if (e.key === "Escape") { e.preventDefault(); vEditClose(false); } });
   pill.querySelector(".vpok").addEventListener("click", () => vEditClose(true));
+  const sg = pill.querySelector(".vpsg");
+  if (sg) { sg.addEventListener("mousedown", e => e.preventDefault()); // the field keeps the keyboard
+    sg.addEventListener("click", () => { const t = inp.value.trim().replace(/^0$/, ""); inp.value = /^[-−–]/.test(t) ? t.slice(1) : "-" + t; inp.dispatchEvent(new Event("input")); inp.setSelectionRange(inp.value.length, inp.value.length); tapFeel("tick"); }); }
   vEdit.outside = e => { if (vEdit && !pill.contains(e.target)) vEditClose(true); };
   setTimeout(() => document.addEventListener("pointerdown", vEdit && vEdit.outside, true), 0);
 }
@@ -810,8 +825,8 @@ function vEditClose(keep) {
   if (window.visualViewport) { visualViewport.removeEventListener("resize", v.place); visualViewport.removeEventListener("scroll", v.place); }
   const w = wheelOf(v.el), inp = v.pill.querySelector(".vpin");
   let val = wheelTyped(w, inp.value);
-  if (!keep || inp.value.trim() === "" || !isFinite(val)) val = Number(v.before);
-  val = Math.max(w.min, Math.min(w.max, Math.round((val - w.min) / w.step) * w.step + w.min));
+  if (!keep || /^\s*[-−–]?$/.test(inp.value) || !isFinite(val)) val = Number(v.before);
+  const [lo, hi] = wheelTakes(w); val = Math.max(lo, Math.min(hi, Math.round((val - w.min) / w.step) * w.step + w.min));
   inp.blur();
   const app = $("app"); app.classList.remove("vediting"); document.body.classList.remove("vediting"); if (!v.hadBar) app.classList.remove("barhidden");
   const src = v.el.isConnected ? v.src : document.querySelector(`#list .wsrc[data-set="${CSS.escape(v.k)}"]`);
@@ -896,10 +911,12 @@ expose({
   wheelOf: () => wheelOf,
   wheelPaint: () => wheelPaint,
   wheelPx: () => wheelPx,
+  wheelReach: () => wheelReach,
   wheelRest: () => wheelRest,
   wheelRim: () => wheelRim,
   wheelSet: () => wheelSet,
   wheelShown: () => wheelShown,
+  wheelTakes: () => wheelTakes,
   wheelTxt: () => wheelTxt,
   wheelTyped: () => wheelTyped,
   wheelVal: () => wheelVal,

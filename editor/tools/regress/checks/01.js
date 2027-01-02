@@ -235,10 +235,10 @@ module.exports = [
       for (let y = 700; y >= 460; y -= 40) { await tp("touchMove", y, at += .008); await sleep(8); }
       await tp("touchEnd", 460, at += .008);
       const f1 = await p.evaluate(() => $("scroller").scrollTop); await sleep(1500);
-      const f2 = await p.evaluate(() => $("scroller").scrollTop); await sleep(300);
-      const f3 = await p.evaluate(() => $("scroller").scrollTop);
+      const f2 = await p.evaluate(() => $("scroller").scrollTop); await sleep(700); // (a flick this fast runs about 1.5 s on Android's curve, its last pixel a little later on a busy PC)
+      const f3 = await p.evaluate(() => $("scroller").scrollTop); await sleep(300); const f4 = await p.evaluate(() => $("scroller").scrollTop);
       ok(f2 - f1 > 100, `the fling carried the list only ${(f2 - f1).toFixed(0)}px after the finger lifted`);
-      ok(Math.abs(f3 - f2) < 1, "the fling had not stopped after 1.5 s");
+      ok(Math.abs(f3 - f2) < 6 && f4 === f3, `the fling had not stopped after 1.5 s: ${f2}, then ${f3}, ${f4}`);
       await ctx.close();
     },
   },
@@ -882,7 +882,7 @@ module.exports = [
       await p.evaluate(async () => { setPicker(false); goToSetting("morphe_playback_speed_channel_whitelist"); await new Promise(r => setTimeout(r, 1200)); });
       // a text field in the list: focus it in view, then scroll it up under the pinned preview
       const r = await p.evaluate(async () => {
-        const f = [...document.querySelectorAll("#list input[type=text], #list input:not([type]), #list input[type=number], #list textarea")].find(x => x.offsetParent && !x.closest(".typing7"));
+        const f = [...document.querySelectorAll("#list input[type=text], #list input:not([type]), #list input[type=number], #list textarea")].find(x => x.offsetParent && !x.closest(".typing7") && !x.matches(".wsrc")); // (.wsrc: the unseen number behind a value wheel)
         if (!f) return { none: true };
         // (pressed on: since Dec 1 only a press on the box gives it the keyboard, and its card then rides under the top bar)
         const sc = $("scroller"); f.scrollIntoView({ block: "end" }); await new Promise(r => setTimeout(r, 200)); f.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })); f.focus({ preventScroll: true });

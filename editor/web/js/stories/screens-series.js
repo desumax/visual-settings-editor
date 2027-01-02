@@ -12,10 +12,15 @@ import {
   at,
   devScale,
   device,
+  filmNow,
   fingerTo,
+  frame7,
   later,
+  live7,
+  now7,
+  ownMove,
   part7,
-  rotate,
+  replaying,
   scKey,
   scSide,
   scStretch,
@@ -24,8 +29,8 @@ import {
   tapF,
 } from "./kit.js";
 import { VE } from "./version.js";
-import { flash7 } from "./fullscreen.js";
-import { LIVE_GLIDE_EASE, LIVE_GLIDE_MS, liveGlide, scLive } from "./section-order.js";
+import { flash7, turnTo } from "./fullscreen.js";
+import { LIVE_GLIDE_EASE, LIVE_GLIDE_MS, liveGlide } from "./section-order.js";
 import { volSwipe } from "../demos/gestures.js";
 import { cmt7, pageRows, sheet7, toast7 } from "../demos/more.js";
 import {
@@ -52,6 +57,8 @@ import {
   search7,
   shortUI7,
   shortsNav7,
+  stream7,
+  streamPage7,
   sv7,
   swipeShort7,
   tab7,
@@ -236,23 +243,25 @@ scen("ambient", "enhanced_ambient_mode_dim_while_scrolling", (box, on) => {
 // left after that many seconds. The film runs on one clock for every phone, and each phone's light is remembered
 // between redraws, so moving the slider changes how the light follows without starting anything over.
 const AMB_FILM = [["#ff8a3d", "#e2456f", "#3b2a7a"], ["#8fdcff", "#2f7fd0", "#10305c"], ["#d8e86b", "#3f9a4a", "#0f3b2e"]].map(sh => sh.map(c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16))));
-const AMB_CUT = 1500, AMB_STEP = 33, AMB_T0 = performance.now(), ambLit = {};
+const AMB_CUT = 1500, AMB_STEP = 33, AMB_FIRST = 600, ambLit = {}; // AMB_FIRST: the first cut after the preview opens
+let ambT0 = 0, ambSeen = -1e9; // when the film began, and when it was last drawn
 const ambGrad = c => `linear-gradient(180deg,${c.map((x, i) => `rgb(${x.map(Math.round).join(",")}) ${[0, 45, 100][i]}%`).join(",")})`;
 function ambFilm(dev, tenths) {
   const vid = dev.querySelector(".apl7 > div"), lit = dev.querySelector(".aml7"), tau = Math.max(0, Number(tenths) || 0) * 100;
+  // (opened anew: the film starts over, just before a cut. It went on unseen, and the first cut came up to 1.5 s later)
+  const open = filmNow(); if (Math.abs(open - ambSeen) > 500) { ambT0 = open - AMB_CUT + AMB_FIRST; for (const k in ambLit) delete ambLit[k]; } ambSeen = open;
   const st = ambLit[scKey + "|" + (scSide ? scSide.i : 0)] ??= { c: null, t: 0 };
   let shot = -1, drawn = "";
   vid.dataset.film7 = lit.dataset.film7 = ""; // a playing film and its light: their pictures change by themselves (animcheck)
   const tick = () => {
     if (!lit.isConnected) return;
-    const now = performance.now(), n = Math.floor((now - AMB_T0) / AMB_CUT) % AMB_FILM.length, to = AMB_FILM[n];
+    const now = ambSeen = filmNow(), n = Math.floor((now - ambT0) / AMB_CUT) % AMB_FILM.length, to = AMB_FILM[n];
     if (n !== shot) { shot = n; vid.style.background = `radial-gradient(circle at ${[72, 30, 55][n]}% 38%,rgba(255,255,255,.75) 0 7%,transparent 8%),${ambGrad(to)}`; }
-    if (!st.c || !tau) st.c = to.map(x => x.slice());
-    else if (now - st.t >= AMB_STEP) { const keep = Math.exp(-(now - st.t) / tau); st.c = st.c.map((x, i) => x.map((y, j) => to[i][j] + (y - to[i][j]) * keep)); }
-    else return void requestAnimationFrame(tick);
-    st.t = now;
+    if (!st.c || !tau) { st.c = to.map(x => x.slice()); st.t = now; }
+    else if (now - st.t >= AMB_STEP) { const keep = Math.exp(-(now - st.t) / tau); st.c = st.c.map((x, i) => x.map((y, j) => to[i][j] + (y - to[i][j]) * keep)); st.t = now; }
+    else if (drawn) return void frame7(tick); // (a phone just drawn gets the light as it is)
     const g = ambGrad(st.c); if (g !== drawn) { drawn = g; lit.style.backgroundImage = g; }
-    requestAnimationFrame(tick);
+    frame7(tick);
   };
   tick();
 }
@@ -267,12 +276,12 @@ scen("ambient", "enhanced_ambient_mode_smoothing", (box, v) => {
 // (DIMMED_STRENGTH 64 of 256) in 180 ms, and every further scroll starts the wait again; the light comes back, over
 // 1.6 s (RESTORE_DURATION_MS), once nothing has been touched for this many seconds. With 0 only the scroll itself
 // dims it (a touch does not) and it comes back 200 ms after the scroll ends (SCROLL_END_MS).
-// One clear round a change (turning the wheel set off no scroll, and the up-and-down loop that carried
-// on through a change was confusing): every new value starts the round over on both phones at once. The finger
+// One round of its own, the same on both phones; a new value goes on from the moment the round had reached (Max, Dec 31,
+// Tint: turning the wheel must not start a preview over). The finger
 // scrolls the page up straight away, the light dims, waits its time and comes back; the page then fades back to
 // its top and the round plays again. No sentences.
 SCN_HOLD.morphe_enhanced_ambient_mode_dim_duration = 9000;
-const ambDim = { t0: 0, key: "" };
+const ambDim = { t0: 0, key: "", C: 1 };
 scen("ambient", "enhanced_ambient_mode_dim_duration", (box, v, other) => {
   box.innerHTML = device("port", ambPage(true));
   const dev = box.querySelector(".dev"), lit = dev.querySelector(".aml7"), f = box.querySelector("#scFinger"), W = dev.clientWidth, H = dev.clientHeight;
@@ -283,10 +292,10 @@ scen("ambient", "enhanced_ambient_mode_dim_duration", (box, v, other) => {
   // the round: the finger down at 200, the drag 350 to 1100, a short fling to 1600; then the longer of the two
   // waits, the light's return, a rest, and the page fading back to its top
   const END = 1600, C = END + wait(Math.max(sec(v), sec(other))) + 1600 + 900 + 600;
-  const now = document.timeline.currentTime ?? performance.now(), key = [sec(v), sec(other)].sort((a, b) => a - b).join();
-  if (ambDim.key !== key) { ambDim.key = key; ambDim.t0 = now; } // a new value: from the start (both phones drawn in this frame share it)
-  const o = { duration: C, iterations: Infinity, delay: -((now - ambDim.t0) % C) }, at = t => Math.min(1, t / C);
-  const run = (el, frames) => el.animate(frames, o);
+  const now = document.timeline.currentTime ?? filmNow(), key = [sec(v), sec(other)].sort((a, b) => a - b).join();
+  if (ambDim.key !== key) { ambDim.t0 = replaying() ? now - Math.min((now - ambDim.t0) % ambDim.C, C - 1) : now; ambDim.key = key; ambDim.C = C; } // (both phones drawn in this frame share it)
+  const o = { duration: C, delay: -((now - ambDim.t0) % C) }, at = t => Math.min(1, t / C);
+  const run = (el, frames) => ownMove(el, frames, o);
   const ease = "cubic-bezier(.3,0,.3,1)", coast = "cubic-bezier(.1,.6,.3,1)", R0 = C - 600, R1 = C - 350, R2 = C - 100;
   // the page: up 46 px under the finger and 12 more on the fling; it fades out, goes back to its top and fades in
   const page = (px, t, op = 1, easing = "linear") => ({ offset: at(t), transform: `translateY(${px}px)`, clipPath: `inset(${-px}px 0 0 0)`, opacity: op, easing });
@@ -586,7 +595,7 @@ const DEV_INNER = {};
 const devInnerH = dev => DEV_INNER[dev.style.height + "/" + dev.className] ??= dev.clientHeight;
 scen("watch", "quick_actions_top_margin", (box, v) => {
   // no blue or white lines: the drawing and the dp labels say it
-  const m = Number(v) || 0, live = scLive;
+  const m = Number(v) || 0, live = live7();
   const qa = ["like", "dislike", "comment", "save", "share", "plist"].map(n => part7(PARTS.quick[n], `<span style="flex:none;display:grid;place-items:center;width:15px;height:10px;border-radius:5px;background:rgba(255,255,255,.16)">${ico7(n, 6, "#fff")}</span>`)).join("");
   box.innerHTML = device("land", `<div style="position:absolute;inset:0;background:${ART[3]}"></div><div style="position:absolute;inset:0;background:linear-gradient(transparent 45%,rgba(0,0,0,.55))"></div>
     <div class="up7" style="position:absolute;left:8px;right:8px;bottom:19px"><b style="display:block;font-size:5.5px;margin-bottom:2px">21:40 / 41:05</b><div style="height:2px;border-radius:1px;background:rgba(255,255,255,.35)"><div style="width:52%;height:100%;background:#f00;border-radius:1px"></div></div></div>
@@ -645,8 +654,8 @@ scen("fullscreen", "swipe_save_and_restore_brightness", (box, on) => {
   box.innerHTML = device("land", fs(true));
   const dev = box.querySelector(".dev");
   at(0, KEEP);
-  at(1000, () => { rotate(dev, "port"); dev.innerHTML = pageRows(player7(3) + next7(2, "") + next7(4, "")); });
-  at(2400, () => { rotate(dev, "land"); dev.innerHTML = fs(on); });
+  at(1000, () => turnTo(dev, "port", pageRows(player7(3) + next7(2, "") + next7(4, ""))));
+  at(2400, () => turnTo(dev, "land", fs(on)));
   return "";
 });
 // Show light in (AmbientLightPolicy.allowsPlacement): Enhanced Ambient mode lights the watch page
@@ -656,11 +665,11 @@ const AMB_FS = op => `<div style="position:absolute;inset:0;background:#000"></d
 SCN_HOLD.morphe_enhanced_ambient_mode_placement = 5200;
 scen("ambient", "enhanced_ambient_mode_placement", (box, v) => {
   const watch = v !== "FULLSCREEN_ONLY", full = v !== "WATCH_PAGE_ONLY";
-  box.innerHTML = device("port", ambPage(true));
+  const page = watch ? ambPage(true) : ambPage(true).replace("opacity:.8", "opacity:0");
+  box.innerHTML = device("port", page);
   const dev = box.querySelector(".dev");
-  if (!watch) dev.querySelector(".aml7").style.opacity = 0;
-  at(1700, () => { rotate(dev, "land"); dev.innerHTML = AMB_FS(full ? ".8" : "0"); });
-  at(3700, () => { rotate(dev, "port"); dev.innerHTML = ambPage(true); if (!watch) dev.querySelector(".aml7").style.opacity = 0; });
+  at(1700, () => turnTo(dev, "land", AMB_FS(full ? ".8" : "0")));
+  at(3700, () => turnTo(dev, "port", page));
   return "";
 });
 // Battery saving (AmbientLightController.BatterySaving): the video is read every 66 ms (Off), 132 ms (Balanced)
@@ -680,18 +689,18 @@ scen("ambient", "enhanced_ambient_mode_battery_saving", (box, v) => {
     <div style="position:relative;padding:5px 6px;display:grid;gap:4px;font-size:7px;color:#ddd"><b style="font-size:7px">Sunset timelapse</b>${next7(3, "Up next · Fjord drive")}${next7(5, "Up next · Coffee jazz")}</div></div>`);
   const dev = box.querySelector(".dev"), sun = dev.querySelector(".bss7"), lit = dev.querySelector(".bsl7"), strip = dev.querySelector(".bst7");
   lit.dataset.film7 = sun.dataset.film7 = strip.dataset.film7 = "";
-  const t0 = performance.now(), px = t => (Math.sin((t / SWEEP) * Math.PI * 2 - Math.PI / 2) + 1) / 2;
+  const t0 = now7(), px = t => (Math.sin((t / SWEEP) * Math.PI * 2 - Math.PI / 2) + 1) / 2;
   let last = -1e9, from = 0, to = 0, n = 0, shownX = px(0), ticks = [];
   const draw = x => { lit.style.background = `radial-gradient(ellipse 35% 60% at ${(20 + x * 60).toFixed(1)}% 18%,#ffd36b 0%,#e2456f 45%,rgba(59,42,122,.6) 75%,transparent 100%)`; };
   const tick = () => {
     if (!lit.isConnected) return;
-    const t = performance.now() - t0, x = px(t);
+    const t = now7() - t0, x = px(t);
     sun.style.left = (8 + x * 84).toFixed(1) + "%";
     if (t - last >= every) { last = t; from = shownX; to = x; n = 0; ticks.push(t); } // a capture: the new light comes in over `steps` frames
     if (n < steps) { n += 1; shownX = from + (to - from) * n / steps; draw(shownX); }
     ticks = ticks.filter(s => t - s < 1500);
     strip.innerHTML = ticks.map(s => `<i style="position:absolute;top:0;bottom:0;width:2px;left:${(100 - (t - s) / 15).toFixed(1)}%;background:#ffd36b;opacity:${(1 - (t - s) / 1500).toFixed(2)}"></i>`).join("");
-    requestAnimationFrame(tick);
+    frame7(tick);
   };
   tick();
   return "";
@@ -714,19 +723,17 @@ scen("ambient", "shorts_ambient_mode", (box, on) => {
 // Interface ambient colors (PageAmbientColors): the top of the home page glows with the main colour of the
 // thumbnails near the top of the screen, and follows them when the page scrolls (taken again while scrolling
 // and once more when it stops); the glow is the background of the whole page and the bar of chips goes
-// transparent. Off: the plain dark page. The page scrolls one video down; the glow takes the next one's colour.
-const IAC_COL = ["#e2456f", "#2f7fd0"];
-SCN_HOLD.morphe_interface_ambient_colors = 4200;
+// transparent. Off: the plain dark page. The feed goes by without an end, and the glow with it, from one video's colour to the next's
+const IAC = [[1, "#e2456f", "Night drive mix"], [2, "#2f7fd0", "Ocean in 4K"], [7, "#7fb04a", "Meadow in June"], [6, "#b0628c", "Aurora timelapse"], [4, "#2f9e8f", "Fjord drive"]];
 scen("ambient", "interface_ambient_colors", (box, on) => {
   box.innerHTML = device("port", `<div class="pg7" style="position:absolute;inset:0;background:#0f0f0f;overflow:hidden">
-    <div class="iag7" style="position:absolute;left:0;right:0;top:0;height:55%;background:linear-gradient(180deg,${IAC_COL[0]}b0,${IAC_COL[0]}40 45%,transparent);opacity:${on ? 1 : 0}"></div><div class="iag7 iag7b" style="position:absolute;left:0;right:0;top:0;height:55%;background:linear-gradient(180deg,${IAC_COL[1]}b0,${IAC_COL[1]}40 45%,transparent);opacity:0;transition:opacity 1s"></div>
-    <div style="position:relative;padding:4px 6px 0">${top7("YouTube")}${chips7(["All", "Music", "Live", "Gaming"]).replace(/background:#272727/g, on ? "background:rgba(255,255,255,.14)" : "background:#272727")}</div>
-    <div class="iaf7" style="position:relative;padding:4px 6px;display:grid;gap:6px;transition:transform .7s var(--ease),clip-path .7s var(--ease);clip-path:inset(0 0 0 0)">${big7(1, "Night drive mix")}${big7(2, "Ocean in 4K")}${big7(4, "City lights")}</div></div>`);
-  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), W = dev.clientWidth, H = dev.clientHeight;
-  at(0, KEEP);
-  at(900, () => fingerTo(f, W * .5, H * .8));
-  at(1200, () => { f.classList.add("hold"); fingerTo(f, W * .5, H * .45, 700); const fd = dev.querySelector(".iaf7"); fd.style.transform = "translateY(-56px)"; fd.style.clipPath = "inset(56px 0 0 0)"; }); // the rows go out of sight under the chips
-  at(2000, () => { f.classList.remove("hold", "show"); if (on) dev.querySelector(".iag7b").style.opacity = 1; }); // (the next colour fades in over the first: a gradient background does not transition, it was swapped in place)
+    ${on ? IAC.map(([, c], i) => `<div class="iag7" style="position:absolute;left:0;right:0;top:0;height:55%;background:linear-gradient(180deg,${c}b0,${c}40 45%,transparent);opacity:${i ? 0 : 1}"></div>`).join("") : ""}
+    <div class="iah7" style="position:relative;padding:4px 6px 0">${top7("YouTube")}${chips7(["All", "Music", "Live", "Gaming"]).replace(/background:#272727/g, on ? "background:rgba(255,255,255,.14)" : "background:#272727")}</div>
+    <div class="iaf7" style="position:absolute;left:0;right:0;bottom:0;overflow:hidden">${streamPage7(IAC.map(([i, , t]) => big7(i, t))).replace("background:#0f0f0f", "background:none")}</div></div>`);
+  const dev = box.querySelector(".dev"); dev.querySelector(".iaf7").style.top = dev.querySelector(".iah7").offsetHeight + "px"; // (the rows go out of sight under the chips)
+  const { duration, delay } = stream7(box).effect.getTiming(), N = IAC.length;
+  // (the colour of the video at the top, until a little more than half of it is gone)
+  dev.querySelectorAll(".iag7").forEach((g, i) => ownMove(g, [[0, 0], ...IAC.flatMap((_, j) => [[(j + .45) / N, j], [(j + .75) / N, (j + 1) % N]]), [1, 0]].map(([offset, top]) => ({ offset, opacity: +(top === i) })), { duration, delay }));
   return "";
 });
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
@@ -735,18 +742,20 @@ export { ambPage };
 expose({
   AMB_CUT: () => AMB_CUT,
   AMB_FILM: () => AMB_FILM,
+  AMB_FIRST: () => AMB_FIRST,
   AMB_FS: () => AMB_FS,
   AMB_SAVE: () => AMB_SAVE,
   AMB_STEP: () => AMB_STEP,
-  AMB_T0: () => AMB_T0,
   DEV_INNER: () => DEV_INNER,
-  IAC_COL: () => IAC_COL,
+  IAC: () => IAC,
   INCOG7: () => INCOG7,
   ambDim: () => ambDim,
   ambFilm: () => ambFilm,
   ambGrad: () => ambGrad,
   ambLit: () => ambLit,
   ambPage: () => ambPage,
+  ambSeen: () => ambSeen,
+  ambT0: () => ambT0,
   devInnerH: () => devInnerH,
   navL7: () => navL7,
   postPage7: () => postPage7,
@@ -754,4 +763,4 @@ expose({
   serMove: () => serMove,
   seriesRows7: () => seriesRows7,
   seriesRowsUnrecorded7: () => seriesRowsUnrecorded7,
-});
+}, { ambSeen: v => (ambSeen = v), ambT0: v => (ambT0 = v) });

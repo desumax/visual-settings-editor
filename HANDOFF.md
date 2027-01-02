@@ -2,6 +2,37 @@
 
 One section per thread. Update it before a thread ends or nears its context limit.
 
+## Ready for a test release and a fresh review thread (Jan 2)
+- **Goal (Max, Jan 2):** "when finished with current work, merge code, build new test release, then open a new review thread with the latest preview + the newest patches version and respective new settings."
+- **State:** all his review lists up to Jan 2 are done on `claude/morphe-2.9-beta`, preview v326. The merge and the build belong to the release thread, the newest Morphe version to the new review thread.
+- **Private preview:** built with `visual-editor-preview/build_preview.py <out> v<N> <editor>`; next is v327. Made-up rows are in its `sample/`, stand-in menus in `dev/dummies.js`. After a Morphe update run `dev/check_dummies.js <build>` and add rows Morphe makes at run time to `sample/`. None of it ships.
+- **For Max's phone, with that release:** Control buttons background opacity (black squares while the wheel turns) and the remembered search and place ("these need to move to device testing later, when I get the latest test release").
+- **Open:** with Glass style Liquid the light half of Snackbar shows dark text on dark glass. Every correction also changes the shared code and gets a check; the next free file is checks/86.js.
+
+## Flicker while a wheel turns, pages without an end (Jan 1)
+- **Progress:** done on `claude/morphe-2.9-beta`, preview v316; see STATUS.md.
+- **Files:** `stage-glass.js` (`bendContrast`, `bendMask`, `bendWorn`), `stories/kit.js` (`ownMove`), `stories/kit-more.js` (`stream7`, `streamPage7`, `upAndDown7`, moved there from new-glass.js), checks/78.js.
+- **Next action:** what Max says about v326 (settings in line with their title; stand-ins for what opens outside the editor and made-up counters and lists in the private preview only; pills, L-61; no white bar over box names; a group's name once in the New tab and Feed > Home; pills in Watch page > Actions no longer freeze as long, L-60; buttons as wide as the toggles they stand over, outlines in a desktop browser, the square "More" and "Take me", see STATUS.md). The two phone checks below still wait for the next test release.
+
+## Zoom choices, and a camera that stays (Jan 1)
+- **Goal:** Max's answers from the zoom review switched on, no zoom that starts over, and his corrections of Second line, Tint and Launcher actions.
+- **Progress:** done on `claude/morphe-2.9-beta`, preview v315; see STATUS.md.
+- **Files:** `stories/kit.js` (`steady`, `nearStory`), `stories/kit-more.js` (`carrySeen`, `carryOn`), `stories/section-order.js` (`playScenario`), `stories/new-glass.js` (`stream7`), `stories/plan-framing.js` (`PLAN_NEAR`, 12 stories), `list-needs.js` (`moreKeys`), checks/77.js.
+- **Waiting for the next test release, on Max's phone:** Control buttons background opacity (black squares while the wheel is turned), and the remembered search and place (`place.js`, `LastPlace.java`). Neither can be told on a PC. Max, Jan 1: "these need to move to device testing later, when I get the latest test release".
+- **New settings:** the private engine's `near.js --missing`, then `near.js --adopt`, puts the zoom on those the rule takes. What Max says about one goes into its `records/near-verdicts.json` and always wins.
+
+## Max's second list for the New tab (Dec 31)
+- **Goal:** his corrections of v313, each closed for every setting, and the zoom as a part of the engine.
+- **Progress:** done on `claude/morphe-2.9-beta`, preview v314; see STATUS.md.
+- **Files:** `stories/kit.js` (camera, ring, turn, replay), `stories/kit-more.js`, `stories/new-watch.js`, `stories/section-order.js`, `dom.js` (`ENDS`, `keepParts`), `list-needs.js`, `place.js`, `LastPlace.java`, checks/70.js to 76.js.
+- **Next action:** what Max says about v314, and his picks from the zoom review page. The page saves each pick itself: artifact 4eb1ccf1-9128-46ec-8ca9-e718afaa2d44 ("Zoom review"), collection `verdicts`, one document per setting named by its key, `verdict` is `near` (use zoom), `now` (keep current) or empty (undone); read them with `db_list`, no pasting needed. Then the private engine's `near.js --promote <keys>` (branch `claude/close-ups` of the preview repository) writes the `near` ones into `PLAN_NEAR`. Then dev.8's settings. A release goes through the release thread.
+
+## Morphe 2.9.0-dev.7 and the New tab list (Dec 31)
+- **Goal:** the latest beta's settings in the preview, then the bugs Max lists.
+- **Progress:** both done on `claude/morphe-2.9-beta`, preview v313; see STATUS.md.
+- **Files:** `catalogue.json`, `core.js`, `stage-glass.js` (`BENDS`, `openBox`), `scenes/nav.js` (glass and tints), `stories/new-*.js`, `stories/playback-video.js`, `tools/regress/previews.txt`, checks/61.js to 69.js.
+- **Next action:** what Max says about v313. A release goes through the release thread.
+
 ## A light from the finger (Dec 30)
 - **Goal:** the tap light Max chose ("Bloom"), on the parts he named.
 - **Progress:** done on `claude/bloom-tap`; see STATUS.md and L-58. No merge or release asked for.
@@ -108,7 +139,7 @@ One section per thread. Update it before a thread ends or nears its context limi
 - **Trap:** the page is drawn before it grows in, small and unseen, and stands still like that: a tap then misses its button or lands on Morphe's list underneath. `editor()` waits for the growth to end.
 - **A YouTube file:** the desktop jar of Morphe Helper (github.com/rushiranpise/helper-for-morphe) with `--morphe-request <request.json>` (`packageName`, `versionName`,
   `compatibleVersionNames`, `fileType` "apk", `outputDir`) downloads it without a window. Check the signature with `apksigner` against `Constants.kt`. 21.50.524 was not to be had that way (captcha).
-- **Next action:** merge `claude/youtube-versions-2.8`; run `scripts/sync_compatibility.py` after each Morphe Patches release, nothing does it by itself.
+- **Next action:** none.
 
 ## Tabs with one main switch (Dec 26)
 - **State and files:** STATUS.md, first section. Branch `claude/main-switch-designs`, pushed, no pull request, no release asked.

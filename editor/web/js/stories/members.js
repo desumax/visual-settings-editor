@@ -131,6 +131,15 @@ function buildKids() {
       const par = MANUAL_PARENT[k] && set.has(MANUAL_PARENT[k].key) ? MANUAL_PARENT[k].key : near || pairPar || (shared || peers ? null : deepest(avKeys));
       if (par && !NO_NEST.has(k)) PARENT_OF[k] = par;
     }
+    // Rows Morphe makes while the app runs (counters, an account's details: applyLive in app-pre.js) have no parent of their
+    // own. On a Morphe screen that is one switch and its sub-settings they are that switch's too (Return YouTube Dislike's
+    // API statistics stood above Channel bar, away from their card: Max, Jan 2).
+    if (!MAIN_SWITCH[s.id]) for (const k of keys) {
+      const p = PREF[k], own = q => q.screen === p.screen && (q.subScreen || null) === (p.subScreen || null);
+      if (!p.fresh || p.type || PARENT_OF[k]) continue;
+      const tops = keys.filter(x => PREF[x].type && PREF[x].type !== "screen" && own(PREF[x]) && !PARENT_OF[x]);
+      if (tops.length === 1 && PREF[tops[0]].type === "boolean" && Object.values(PARENT_OF).includes(tops[0])) PARENT_OF[k] = tops[0];
+    }
   }
   // A setting unlocked by any of several peers comes after the last of them, as a sub-option comes after its parent
   // (Use on any external display, used with Automotive layout or Auto-hide navigation bar on car

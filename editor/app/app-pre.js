@@ -5,7 +5,7 @@
 //   - the starting values are the live values, not localStorage
 import "./tutorial.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { INAPP, expose, ext, setInApp } from "./env.js";
-import { LS, LS_STATE, STALE_VALUES, dropHints, store } from "./core.js";
+import { LS, LS_STATE, MERGED, STALE_VALUES, dropHints, store } from "./core.js";
 import { RUNTIME_ENTRIES } from "./stories/version.js";
 import { SB_CATS } from "./stories/sponsorblock.js";
 import { hexHue } from "./stories/misc.js";
@@ -118,6 +118,7 @@ if (INAPP) {
   // what the app knows about the phone, for the glass design's device check (glassclass.js): exact RAM, Android's
   // low-RAM flag, the media performance class, the chip. An older app sends none: the page judges by itself.
   if (LIVE && LIVE.device && typeof LIVE.device === "object") ext.device = LIVE.device;
+  if (LIVE && LIVE.screen) ext.askedScreen = LIVE.screen;
   // how much of Customize captions works with this YouTube and Android (list-captions.js capFull); what the app doesn't say is shown
   if (!MorpheApp.preview) ext.captions = (LIVE && LIVE.captions) || {};
   const toOldList = () => { try { MorpheApp.fallback(); } catch (e) { try { MorpheApp.close(); } catch (e2) { /* ignore */ } } };
@@ -204,6 +205,31 @@ if (INAPP) {
     }
   };
   ext.markPartPatches = markPartPatches;
+  // A build from before Morphe made one list of some switches (core.js MERGED) has the switches: what the catalogue's
+  // rules and parents say of the list is said of them. (Tint of Liquid glass, whose rule names Glass style, was dropped on
+  // Morphe 2.8 for a list it never had, and the speeds to cycle through left their switch.)
+  const bridgeLists = (cat, exists) => {
+    const lists = new Map(), seen = new Set();
+    for (const [k, [list, on]] of Object.entries(MERGED)) {
+      const same = list + [...on]; // (Liquid glass and its places all mean "Liquid": the first is the main switch)
+      if (exists(list) || !exists(k) || seen.has(same)) continue;
+      seen.add(same); if (!lists.has(list)) lists.set(list, []); lists.get(list).push([k, on]);
+    }
+    if (!lists.size) return;
+    const rows = new Map(cat.preferences.map(p => [p.key, p]));
+    for (const [list, olds] of lists) {
+      olds.sort((a, b) => a[1].size - b[1].size); // (the switch that means only this value first)
+      const row = rows.get(list), of = v => olds.find(([, on]) => on.has(v))?.[0], main = olds[olds.length - 1][0];
+      const rest = of(row.default) ? row.entries.find(e => !of(e.value)).value : row.default;
+      const value = "(" + olds.map(([k, on]) => `S("${k}") ? "${[...on][0]}" : `).join("") + `"${rest}")`;
+      for (const p of cat.preferences) {
+        const rule = p.availability || "", only = new RegExp(`^\\(S\\("${list}"\\) ===? "(\\w+)"\\)$`).exec(rule), up = only && of(only[1]);
+        if (rule.includes(`"${list}"`)) p.availability = rule.replaceAll(`S("${list}")`, value);
+        if (up) p.parents = [{ key: up, mode: "all" }, ...p.parents.filter(x => x.key !== up)];
+        if (p.availabilityParents) p.availabilityParents = p.availabilityParents.map(k => (k === list ? up || main : k));
+      }
+    }
+  };
   ext.adaptCatalogue = cat => {
     if (MorpheApp.preview && !window.MORPHE_STOP) { simulateAvailability(cat); return; }
     if (MorpheApp.preview || window.MORPHE_STOP) return;
@@ -216,12 +242,15 @@ if (INAPP) {
     bridgeRenames(cat, k => sbKeys.has(k));
     // (a key Morphe makes once per section, "morphe_captions_about_$section", is there when any of its sections is)
     const exists = k => k in meta || (sbScreen && sbKeys.has(k) && k in values) || (k.endsWith("_$section") && Object.keys(meta).some(m => m.startsWith(k.slice(0, -8))));
+    bridgeLists(cat, exists);
     markPartPatches(cat, exists);
     const catalogueRows = cat.preferences;
     // (a setting out of a row's pop-up, "via", or a part of Liquid glass, that dresses a part this build lacks the patch for has nothing to act on)
+    // (the parts a row out of a pop-up dresses are its parents. A list its rule names too is none: without the Liquid glass
+    // patch Morphe has no Glass style, its bar is frosted, and Maximum width and Button spacing work)
     // (a switch only a newer Morphe has, under one this build has, "Player buttons" of Glass player controls, does not count)
     const lacks = k => !exists(k) && !catalogueRows.some(p => p.key === k && p.parents.some(x => x.mode === "all" && exists(x.key)));
-    cat.preferences = catalogueRows.filter(p => exists(p.key) && !(dresses(p) && [...p.parents.filter(x => x.mode === "all").map(x => x.key), ...(p.availabilityParents || [])].some(lacks)));
+    cat.preferences = catalogueRows.filter(p => exists(p.key) && !(dresses(p) && [...p.parents.filter(x => x.mode === "all").map(x => x.key), ...(p.via ? [] : p.availabilityParents || [])].some(lacks)));
     // the SponsorBlock scene draws only the categories this build has
     for (let i = SB_CATS.length - 1; i >= 0; i--) if (!exists("morphe_sb_" + SB_CATS[i][0])) SB_CATS.splice(i, 1);
     applyLive(cat, catalogueRows);
@@ -246,7 +275,7 @@ if (INAPP) {
   // (a value of code or JSON is never "words" here, whatever its key says: Morphe's own editor opens it)
   const codeLike = v => /^\s*[[{]/.test(v) || String(v).split("\n").some(t => t.length > 80 || /[{}<>;=\\`]|":/.test(t)) || String(v).split("\n").length > 60;
   // (a short pick list is toggles in its own card, list-controls.js pickRows: Launcher actions)
-  const togglesHere = p => !!p.pick && !p.pick.single && p.type === "string" && p.pick.choices.length <= 8;
+  const togglesHere = p => !!p.pick && !p.pick.single && p.type === "string" && p.pick.choices.length > 0 && p.pick.choices.length <= 8;
   const dresses = p => !!p.via || p.patch === "Liquid glass";
   // (a choice drawn by a row of its own that sends no choices, like the voice of Voice over translation, opens in Morphe too)
   // (Navigation and Toolbar buttons order have the editor's own dialog of drag handles: list-dialogs.js orderDialog;

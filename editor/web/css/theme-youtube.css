@@ -25,9 +25,11 @@
 .theme-yt .row { padding: 12px 16px; }
 /* a thin line between settings, as in the Morphe and Glass designs (YouTube has none, but cards read better apart) */
 .theme-yt .row + .row, .theme-yt .unit + .row, .theme-yt .unit + .unit > .row:first-child, .theme-yt .row + .unit > .row:first-child { border-top: 1px solid rgba(255,255,255,.09); }
+/* (no cards here: a strip shows where a title's settings end, unless another title follows) */
+.theme-yt .group > .unit:has(+ :is(.row, .unit)):not(:has(+ .unit > .kids.open)) > .kids.open > .kin:last-child { border-bottom: 7px solid var(--sec-bg); }
 .theme-yt .shared + .row, .theme-yt .row + .shared, .theme-yt .unit + .shared, .theme-yt .shared + .shared, .theme-yt .shared + .unit > .row:first-child { border-top: 1px solid rgba(255,255,255,.09); }
 .theme-yt .kids .row { border-top: 0; }
-.theme-yt .kids .row { padding-left: 25px; }
+.theme-yt .kids .row { padding-left: calc(16px + var(--kin)); }
 .theme-yt .row .ttl { font-size: calc(16px * var(--tx, 1)); font-weight: 400; }
 .theme-yt .row .sum { font-size: calc(13.5px * var(--tx, 1)); }
 .theme-yt .row:is(.sel, .selout) { background: rgba(255,255,255,calc(.08 * var(--sel))); }
@@ -37,7 +39,7 @@
 .theme-yt .gtitle { color: #aaa; text-transform: none; letter-spacing: 0; font-size: calc(13px * var(--tx, 1)); font-weight: 500; }
 .theme-yt .goto { background: rgba(62,166,255,.16); color: #3ea6ff; padding: 0 9px 0 11px; height: 28px; border-radius: 999px; }
 .theme-yt .kidbtn { background: #272727; color: #f1f1f1; }
-.theme-yt .kids .row::after { background: #303030; }
+.theme-yt :is(.shared .kids .row, .kids .row.deep)::after { background: #303030; }
 .theme-yt .resetbtn { color: #3ea6ff; }
 .theme-yt .opt { border-radius: 8px; }
 .theme-yt .searchbar { background: #272727; border-radius: 20px; }
@@ -79,6 +81,8 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .dlgwhere { font-size: calc(13px * var(--tx, 1)); color: var(--m-on-var); margin: 6px 0 10px; line-height: 1.45; }
 .dlglist { background: var(--m-c-high); border-radius: 12px; overflow: hidden auto; text-align: left; }
 .dlglist .row { cursor: default; }
+.row.inpop { flex-wrap: wrap; } .row.inpop > .txt { flex: 1 1 calc(8.5em * var(--tx, 1)); } /* (a wide toggle goes under the words, not beside a strip of them: Middle button) */
+.row.inpop > .txt > .sum { max-height: none; -webkit-mask-image: none; mask-image: none; } /* (nothing selects a card in a pop-up, so nothing would unfold it: its words are all there, and the pop-up scrolls) */
 /* YouTube look: dialogs follow the YouTube app (dark grey sheet, left-aligned text, blue text buttons on the right) */
 .theme-yt .dlg { background: #212121; border-radius: 12px; padding: 22px 22px 10px; max-width: 340px; box-shadow: 0 8px 28px rgba(0,0,0,.6); }
 .theme-yt .dlg h2 { text-align: left; font-size: calc(18px * var(--tx, 1)); font-weight: 500; color: #f1f1f1; margin-bottom: 6px; }
@@ -87,15 +91,22 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .theme-yt .dlg .di svg { fill: #f1f1f1; }
 .theme-yt .dlg ul { background: transparent; padding: 0 0 0 2px; color: #f1f1f1; }
 .theme-yt .dlg .acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; margin: 8px -10px 0 0; }
-.theme-yt .dlg .acts.cpacts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-right: 0; } /* the colour picker's three: one size each */
-.theme-yt .dlg .acts.cpacts > .dbtn { height: 36px; }
+.theme-yt .dlg .acts.eqrow { display: grid; margin-right: 0; } /* the colour picker's three: one size each */
+.theme-yt .dlg .dbtn.dbtn { height: auto; } .theme-yt .dlg .dbtn, .theme-yt .dlg .acts.cpacts > .dbtn { --bh: 36px; padding-block: 4px; max-width: 100%; }
 .theme-yt .dbtn.neg, .theme-yt .dbtn.primary.neg { color: #ff6b6b; background: transparent; }
 .theme-yt .dbtn, .theme-yt .dbtn.primary, .theme-yt .dbtn.tonal { height: 36px; padding: 0 14px; border-radius: 18px; background: transparent; color: #3ea6ff; font-weight: 500; font-size: calc(14px * var(--tx, 1)); }
 .theme-yt .dbtn:hover { background: rgba(62,166,255,.12); }
 .theme-yt .dlglist { background: transparent; margin: 4px -22px 0; border-top: 1px solid rgba(255,255,255,.1); border-bottom: 1px solid rgba(255,255,255,.1); border-radius: 0; }
 .goto.more { opacity: .9; }
 .dlglist .kidbtn { display: none; }
-.dlglist .ctl.onelt .lt7 { display: grid; margin-top: 8px; }
+/* (its two halves are choices' own names, of any length: they wrap and the toggle grows with them. "Automatic (avoid camera)"
+   ran out of Optional 16:9 offset's pop-up, Dec 31) */
+/* (.wide: a card's own toggle whose names do not fit a line of the pop-up, list-popups.js popWords) */
+.dlglist :is(.ctl.onelt .lt7, .lt7.wide) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; height: auto; min-height: 34px; margin-top: 8px; border-radius: 17px; }
+.dlglist :is(.ctl.onelt .lt7, .lt7.wide) > i { border-radius: 15px; }
+.dlglist :is(.ctl.onelt .lt7, .lt7.wide) > span { min-width: 0; padding: 4px; line-height: 1.2; white-space: normal; text-wrap: balance; overflow-wrap: break-word; text-align: center; }
+.row.inpop > .side:has(> .lt7.wide) { flex: 1 1 100%; margin: 0; }
+@media (max-width: 359px) { html .phone:not(.theme-yt) .dlglist { margin-inline: -12px; } } /* (the narrowest phones: a card's words have the dialog's own margin, not one more inside it) */
 .stage.measure .c.off, .stage.measure .c.off:not(.ghost):not(.charging):not(.intray):not(.leaving) { display: revert !important; }
 .subhead { padding: 14px 16px 2px; font-size: calc(12px * var(--tx, 1)); font-weight: 500; color: #aaa; letter-spacing: .02em; }
 .sechead .nolive { font-weight: 400; color: var(--m-on-var); opacity: .75; font-size: calc(12px * var(--tx, 1)); }

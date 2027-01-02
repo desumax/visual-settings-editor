@@ -4,22 +4,24 @@ import "./sponsorblock.js"; // runs first: the files keep their old order (tools
 import { expose } from "../env.js";
 import { ART, V } from "../core.js";
 import {
+  CROP_FADE,
   DEV_SIZE,
   MOVE_MS,
   SCN_TURNS,
   at,
+  cropCut,
+  cropOf,
   devBand,
   devScale,
   device,
   fingerTo,
   fitDev,
-  fitScale,
+  hushed,
   inPair,
   later,
   miniVideo,
   pairSnap,
   playerArea,
-  rotate,
   scStretch,
   scen,
   setOrient,
@@ -189,7 +191,7 @@ function flash7(el) {
     }
   }
   const off = ring.startsWith("inset") ? "inset 0 0 0 0" : "0 0 0 0";
-  const T = { duration: 900, easing: "ease-in-out" };
+  const T = { id: "flash7", duration: 900, easing: "ease-in-out" };
   el._flash7 = el.animate([{ boxShadow: `${off} rgba(62,166,255,0)` }, { boxShadow: `${ring} rgba(62,166,255,.95)`, offset: .25 },
     { boxShadow: `${half} rgba(62,166,255,.5)`, offset: .5 }, { boxShadow: `${ring} rgba(62,166,255,.95)`, offset: .75 },
     { boxShadow: `${off} rgba(62,166,255,0)` }], T);
@@ -282,6 +284,7 @@ const listEntering = x => x.parentElement && x.parentElement.children.length > 1
 new MutationObserver(ms => {
   const hit = new Set(), devs = new Set(), PILLS = ".toastin, .badge7";
   ms.forEach(m => {
+    if (m.type === "attributes" && hushed) return; // (a wheel turned: kit.js replayPass)
     if (m.type === "attributes") { // style: faded up from opacity 0 (see revealFlash)
       const was = /(^|;)\s*opacity\s*:\s*0(\s*[;!]|\s*$)/.test(m.oldValue || ""), now = m.target.style.opacity;
       if (was && now !== "" && +now > 0) revealSoon(m.target);
@@ -295,10 +298,10 @@ new MutationObserver(ms => {
       [...(n.matches(".toastin, .check7") ? [n] : []), ...n.querySelectorAll(".toastin, .check7")].forEach(t => { pillOffText(t); if (t.matches(".toastin")) requestAnimationFrame(() => keepPillIn(t)); });
       if (n.matches(PILLS) || n.querySelector(PILLS)) [...(n.closest(".dev") ? [n.closest(".dev")] : n.querySelectorAll(".dev"))].forEach(d => devs.add(d));
       if (n.matches(CHG_SEL) && m.target.closest && m.target.closest(".dev")) hit.add(n); // a readout appearing later
-      [...(n.matches(NEW_SEL) ? [n] : []), ...n.querySelectorAll(NEW_SEL)].forEach(e => setTimeout(() => flash7(e), NEW_FLASH_MS));
+      if (!hushed) [...(n.matches(NEW_SEL) ? [n] : []), ...n.querySelectorAll(NEW_SEL)].forEach(e => setTimeout(() => flash7(e), NEW_FLASH_MS));
     });
   });
-  hit.forEach(flash7);
+  if (!hushed) hit.forEach(flash7);
   // at once (a pill added inside a frame callback is drawn in that frame), and again after keepPillIn
   if (devs.size) { devs.forEach(pillsApart); requestAnimationFrame(() => devs.forEach(pillsApart)); }
 }).observe(document.getElementById("canvas"), { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["style"], attributeOldValue: true }); // $() is defined later, in list.js
@@ -312,64 +315,89 @@ function devContent(dev, html) {
   [...tmp.children].reverse().forEach(c => dev.insertBefore(c, dev.firstChild));
   old.forEach(c => { c.style.transition = "opacity .25s"; requestAnimationFrame(() => { c.style.opacity = "0"; }); later(() => c.remove(), 260); });
 }
-// Turn the phone and show what the app shows in the new orientation. The new screen crossfades in
-// while the phone is still turning, so it is fully there before the phone settles: swapping after the
-// turn showed the old layout re-laid out for a moment (the watch page's lower half flashing under the
-// fullscreen video). Every turn that changes the screen goes through here.
+// Turn the phone and show what the app shows in the new orientation (html), as on a real phone: the frame turns, and the
+// picture on it stays upright and grows into fullscreen, or shrinks back into its player, all in one motion. (Max, Dec 31,
+// Show video scale button: "after the rotation in the animation the picture snaps 90º, smooth it out": the screen used to
+// turn with its frame, lie on its side at the end, and be put upright in one frame.) Every phone that turns goes through here.
 function turnTo(dev, orient, html) {
   const cur = dev.classList.contains("land") ? "land" : "port";
   if (cur === orient) return devContent(dev, html);
-  turn(dev, orient); later(() => devContent(dev, html), 180);
+  turn(dev, orient, null, MOVE_MS, html);
 }
-// the phone turns visibly (its screen rotates with it), then the app lays out for the new orientation
-function turn(dev, orient, then, ms = MOVE_MS) {
-  const cur = dev.classList.contains("land") ? "land" : "port";
-  if (cur === orient) { if (then) then(); return; }
-  const gen = dev.closest(".duo7.gen"); if (gen) return turnInPair(gen, dev, cur, orient, then, ms);
-  // while it turns, the phone is scaled so its rotated outline still fits the preview
-  const [w, h] = DEV_SIZE[cur];
-  dev.querySelectorAll(".finger").forEach(f => f.classList.remove("show"));
-  dev.style.transition = `transform ${ms}ms var(--ease), scale ${ms}ms var(--ease)`; dev.style.transform = `rotate(${orient === "land" ? -90 : 90}deg)`;
-  const inPair = !!dev.closest(".duo7.gen"); // in a pair the turning phone shrinks to stay inside its own slot
-  dev.style.scale = (inPair ? Math.min(w, h) / Math.max(w, h) : Math.min(parseFloat(dev.style.scale) || 1, fitScale(h, w))).toFixed(3);
-  later(() => {
-    // the phone is re-laid out for the new orientation; it starts from exactly the box the turned
-    // phone had and eases into its new size, so the swap doesn't jump
-    const b = dev.getBoundingClientRect();
-    dev.style.transition = "none"; dev.style.transform = ""; if (inPair) dev.style.scale = ""; rotate(dev, orient);
-    const a = dev.getBoundingClientRect(), s = parseFloat(getComputedStyle(dev).scale) || 1;
-    if (a.width && a.height && b.width) {
-      dev.style.transform = `translate(${((b.left + b.width / 2) - (a.left + a.width / 2)) / s}px, ${((b.top + b.height / 2) - (a.top + a.height / 2)) / s}px) scale(${b.width / a.width}, ${b.height / a.height})`;
-      void dev.offsetWidth; dev.style.transition = "transform .28s var(--ease)"; dev.style.transform = "";
-    }
-    if (then) then();
-  }, ms + 20);
+// A copy of what the phone shows that goes on moving as the original does (a comment in flight, a film playing). It is
+// told no part of the story: nothing in it is marked or flashed again. live() once the copy is on the page.
+function liveCopy(els) {
+  const all = els.flatMap(e => [e, ...e.querySelectorAll("*")]), runs = all.map(e => e.getAnimations().map(a => [a, a.currentTime])), copies = els.map(e => e.cloneNode(true)), to = copies.flatMap(e => [e, ...e.querySelectorAll("*")]);
+  to.forEach(e => { e.removeAttribute("id"); e.classList.remove("new7", "chg7", "tgt7"); });
+  return [copies, () => runs.forEach((list, i) => list.forEach(([a, t]) => {
+    const own = a.animationName && to[i].getAnimations().find(x => x.animationName === a.animationName);
+    const c = own || to[i].animate(a.effect.getKeyframes(), a.effect.getTiming()); c.currentTime = t; if (a.playState === "paused") c.pause();
+  }))];
+}
+// Where the video is on a screen, from the screen's middle, in the phone's own px: the first picture about as wide as the
+// screen (a blurred one is only its light). None drawn: the whole of a fullscreen screen, the top of an upright one.
+function pictureOf(layer) {
+  const L = layer.getBoundingClientRect(), k = L.width / layer.offsetWidth || 1, W = layer.offsetWidth, H = layer.offsetHeight;
+  for (const e of layer.querySelectorAll("*")) {
+    const c = getComputedStyle(e); if (c.backgroundImage === "none" || /blur/.test(c.filter)) continue;
+    const r = e.getBoundingClientRect(), w = r.width / k, h = r.height / k; if (w < W * .75 || w > W * 1.05 || w / h < 1.1 || w / h > 3) continue;
+    return { x: (r.left + r.width / 2 - L.left) / k - W / 2, y: (r.top + r.height / 2 - L.top) / k - H / 2, w };
+  }
+  return layer.classList.contains("land") ? { x: 0, y: 0, w: W } : { x: 0, y: W * 9 / 32 - H / 2, w: W };
 }
 // In a pair everything moves as one, on the same .5 s curve, started on the same frame: the phone turns
-// with its screen while its slot takes the new shape at once, so the pair re-lays out and rescales, and
+// while its slot takes the new shape at once, so the pair re-lays out and rescales, and
 // the other phone, the labels and the captions glide to their new places (fitDev) as it turns. It ends
-// exactly in the box of the new orientation, where it is re-laid out for it and nothing jumps.
-function turnInPair(gen, dev, cur, orient, then, ms = MOVE_MS) {
-  const slot = dev.parentElement, [w0, h0] = DEV_SIZE[cur], [w1, h1] = DEV_SIZE[orient];
+// exactly in the box of the new orientation, so nothing jumps.
+// The screen is two layers inside the turning frame, both turned back by as much as the frame has turned: what the phone
+// showed (a copy) and, under it, what it shows next, laid out for the new orientation from the start. Their videos lie on
+// each other all the way, so the old screen fades off the new one without the video being seen to change.
+// html: the new screen; without it the same screen, laid out anew. then: what the app changes in it for the new orientation.
+const TURN_STEPS = 16, TURN_EASE = "cubic-bezier(.4,0,.2,1)";
+function turn(dev, orient, then, ms = MOVE_MS, html) {
+  const cur = dev.classList.contains("land") ? "land" : "port";
+  if (cur === orient) { if (then) then(); return; }
+  const gen = dev.closest(".duo7.gen"), slot = dev.parentElement, [w0, h0] = DEV_SIZE[cur], [w1, h1] = DEV_SIZE[orient], edge = dev.offsetWidth - dev.clientWidth;
   dev.querySelectorAll(".finger").forEach(f => f.classList.remove("show"));
-  gen.querySelectorAll(":scope > .dl7 > .sf7").forEach(c => { if (!c._gliding) c._pos = inPair(gen, c); });
-  gen._was = pairSnap(gen); gen._turn = true;
+  if (gen) { gen.querySelectorAll(":scope > .dl7 > .sf7").forEach(c => { if (!c._gliding) c._pos = inPair(gen, c); }); gen._was = pairSnap(gen); gen._turn = true; }
+  dev._to = orient; // (kit.js landText: its class changes only once it has turned)
   dev.getAnimations().filter(a => a.id === "turn").forEach(a => a.cancel());
-  slot.style.width = w1 + "px"; slot.style.height = h1 + "px";
-  Object.assign(dev.style, { position: "absolute", left: "50%", top: "50%", translate: "-50% -50%", scale: "", transform: "" });
+  // the two screens (an earlier turn's screen gives up its layer)
+  const shown = [...dev.children].filter(c => !c.matches(".waves, .finger")).flatMap(c => (c.matches(".scr7t") ? [...c.children] : [c]));
+  const [copies, live] = liveCopy(shown), layer = (o, w, h) => { const l = document.createElement("div"); l.className = `scr7t ${o}`; l.style.cssText = `position:absolute;overflow:hidden;left:50%;top:50%;width:${w - edge}px;height:${h - edge}px;margin:${(edge - h) / 2}px 0 0 ${(edge - w) / 2}px`; return l; };
+  const old = layer(cur, w0, h0), now = layer(orient, w1, h1);
+  old.append(...copies); if (html === undefined) now.append(...shown); else now.innerHTML = html;
+  [...dev.children].forEach(c => { if (!c.matches(".waves, .finger")) c.remove(); }); dev.prepend(now, old); live();
+  if (then) then();
+  const A = pictureOf(old), B = pictureOf(now);
+  // an upright phone that fades out at one end (.crop7) becomes whole as it turns, or the other way: the part that is cut
+  // takes no room, so its middle is not the middle of the slot
+  const crop = cropOf(dev), cutIn = o => (crop && o === "port" ? cropCut(dev) : 0), c0 = cutIn(cur), c1 = cutIn(orient), off = c => (crop === "bot" ? -c : c) / 2;
+  slot.style.width = w1 + "px"; slot.style.height = h1 - c1 + "px";
+  Object.assign(dev.style, { position: "absolute", left: "50%", top: "50%", translate: "-50% -50%", scale: "", transform: "", margin: "0" });
   // Each glide captures the duration when laid out. Leaving the preview cancels later(),
   // so the next comparison must already have its usual clock before this turn finishes.
   setPairMs(ms);
   try { fitDev(orient); } finally { setPairMs(MOVE_MS); }
   // turned a quarter, the old phone's width becomes the new height and its height the new width
-  const R = orient === "land" ? -90 : 90, a = h1 / w0, b = w1 / h0;
-  dev.animate([{ transform: "none" }, { transform: `rotate(${R}deg) scale(${a.toFixed(4)}, ${b.toFixed(4)})` }], { id: "turn", duration: ms, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" });
+  const R = orient === "land" ? -90 : 90, mix = (a, b, t) => a + (b - a) * t, n = v => +v.toFixed(4), frame = [], was = [], is = [];
+  for (let i = 0; i <= TURN_STEPS; i++) {
+    const t = i / TURN_STEPS, sx = mix(1, h1 / w0, t), sy = mix(1, w1 / h0, t), P = { x: mix(A.x, B.x, t), y: mix(A.y, B.y, t), w: mix(A.w, B.w, t) };
+    const upright = V => { const s = P.w / V.w; return { transform: `scale(${n(1 / sx)}, ${n(1 / sy)}) rotate(${n(-R * t)}deg) translate(${n(P.x - V.x * s)}px, ${n(P.y - V.y * s)}px) scale(${n(s)})` }; };
+    frame.push({ transform: `translate(0px, ${n(mix(off(c0), off(c1), t))}px) rotate(${n(R * t)}deg) scale(${n(sx)}, ${n(sy)})` }); was.push(upright(A)); is.push(upright(B));
+  }
+  const o = { id: "turn", duration: ms, easing: TURN_EASE, fill: "forwards" };
+  dev.animate(frame, o); old.animate(was, { ...o, id: "turnpic" }); now.animate(is, { ...o, id: "turnpic" });
+  old.animate([{ opacity: 1 }, { opacity: 0, offset: .6 }, { opacity: 0 }], { ...o, id: "turnpic" });
+  const fade = c => (c ? CROP_FADE : 0);
+  if (crop) dev.animate([{ "--cut7": c0 + "px", "--fade7": fade(c0) + "px" }, { "--cut7": c1 + "px", "--fade7": fade(c1) + "px" }], { ...o, id: "turncut" });
   later(() => {
-    dev.style.transition = "none";
-    dev.getAnimations().filter(x => x.id === "turn").forEach(x => x.cancel());
-    Object.assign(dev.style, { position: "", left: "", top: "", translate: "" }); slot.style.width = slot.style.height = "";
-    setOrient(dev, orient); void dev.offsetWidth; dev.style.transition = "";
-    if (then) then();
+    dev.style.transition = "none"; old.remove();
+    [dev, now].forEach(e => e.getAnimations().filter(x => /^turn/.test(x.id)).forEach(x => x.cancel()));
+    Object.assign(dev.style, { position: "", left: "", top: "", translate: "", margin: "" }); slot.style.width = slot.style.height = "";
+    if (crop) { dev.style.setProperty("--cut7", c1 + "px"); dev.style.setProperty("--fade7", fade(c1) + "px"); }
+    now.style.cssText = "position:absolute;inset:0";
+    setOrient(dev, orient); dev._to = ""; void dev.offsetWidth; dev.style.transition = "";
   }, ms);
 }
 const r1 = dev => turnTo(dev, "port", playerArea(6)); r1.text = "leaves fullscreen";
@@ -425,6 +453,8 @@ expose({
   DIFF_MAX: () => DIFF_MAX,
   NEW_FLASH_MS: () => NEW_FLASH_MS,
   NEW_SEL: () => NEW_SEL,
+  TURN_EASE: () => TURN_EASE,
+  TURN_STEPS: () => TURN_STEPS,
   devContent: () => devContent,
   diffFlash: () => diffFlash,
   flash7: () => flash7,
@@ -432,6 +462,8 @@ expose({
   handOn: () => handOn,
   keepPillIn: () => keepPillIn,
   listEntering: () => listEntering,
+  liveCopy: () => liveCopy,
+  pictureOf: () => pictureOf,
   pillOffText: () => pillOffText,
   pillsApart: () => pillsApart,
   pinchStory: () => pinchStory,
@@ -444,6 +476,5 @@ expose({
   revealing: () => revealing,
   smallPart: () => smallPart,
   turn: () => turn,
-  turnInPair: () => turnInPair,
   turnTo: () => turnTo,
 }, { pillsApart: v => (pillsApart = v), revealRaf: v => (revealRaf = v) });

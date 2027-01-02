@@ -16,7 +16,23 @@ import {
   liquid,
   liquidPaint,
 } from "../scenes/nav.js";
-import { at, devScale, device, fingerTo, later, part7, scStretch, scen, situation, storyKey } from "./kit.js";
+import {
+  NEAR_EASE,
+  at,
+  devScale,
+  device,
+  filmNow,
+  fingerTo,
+  later,
+  lookOf,
+  ownMove,
+  part7,
+  samePicture,
+  scStretch,
+  scen,
+  situation,
+  storyKey,
+} from "./kit.js";
 import { inVersion } from "./version.js";
 import { MEMBERS, bar7, pageRows } from "../demos/more.js";
 
@@ -24,8 +40,16 @@ import { MEMBERS, bar7, pageRows } from "../demos/more.js";
 // Small phone pages for settings that have no place in the live preview. Most are "remove this
 // element" pages (hidePage), the rest are short stories with a finger, toasts and sheets.
 const ico7 = (n, s = 8, c = "") => I(n, "ico", `style="width:${s}px;height:${s}px;flex:none;${c ? "fill:" + c : ""}"`);
+// A switch in a menu, on or off, as YouTube's own and those Morphe adds to its menus look (CaptionMenu.applySwitchStyle: a
+// light track with the dark knob at its right end; off, a grey one with the knob at the left). flip7: it is pressed, and the
+// knob slides over. Every switch of a story is this one: an icon of a switch only knows on (Max, Dec 31, Remember bilingual
+// captions by channel: "the toggle shown is suspicious"), and what is no switch gets a tick ("check") instead.
+const switch7 = (on, h = 11) => `<span class="sw7" ${on ? "data-on" : ""} style="--sw:${h}px"><i></i></span>`;
+const flip7 = (el, on) => el.toggleAttribute("data-on", on);
 // The top half of an upright phone's screen, drawn twice as large (the frame ends in a fade): for a story whose whole
 // action is small and happens up there (Max, Dec 27: "should have half the screen shown, for the animation to be clearer")
+// Not for a setting that only acts upright, or on what lies under the video: the frame is wide, so it reads as a phone on
+// its side (Max, Dec 31, Reduce button spacing). Each story using it is listed with its reason in regress/checks/68.js.
 const topHalf7 = inner => device("land", `<div style="position:absolute;left:0;top:0;width:92px;height:172px;transform:scale(2);transform-origin:0 0">${inner}</div>`, "height:124px;", "top");
 // The buttons of the top bar or the navigation bar as the user's settings leave them (part7, kit.js), from the list a
 // story asks for: icon names, [name, markup] for a bar's button drawn the story's way (with its label, say), or a
@@ -108,6 +132,27 @@ const views7 = (t, lend) => lend ? ` · ${part7(PARTS.feed.views, `<span>${t}</s
 // (.pl7: the words sit in the middle of the pill, by their letters, not their line box; the filter bars)
 const chip7 = (t, hi) => `<span class="pl7" style="flex:none;padding:2px 5px;border-radius:5px;background:${hi ? "#f1f1f1" : "#272727"};color:${hi ? "#0f0f0f" : "#ddd"};font-size:6px">${t}</span>`;
 const chips7 = (list) => `<div style="display:flex;gap:3px;overflow:hidden">${list.map((t, i) => chip7(t, i === 0)).join("")}</div>`;
+// ---------- A feed that goes by behind the glass and never ends (Max, Jan 1: "for these kinds of settings, continuous scrolling is
+// much more important than a zoom in, scroll, zoom out, loop animation"). streamPage7: its videos, the first of them once more at the
+// end; stream7 moves it by all of them, over and over. Every such feed is where the page's own clock has it (OWN_CLOCK, kit.js), so
+// another option or the setting beside it finds it there, and a pair with one has no rounds to draw anew (endless, section-order.js)
+const STREAM7 = 26, STREAM_MORE = 5; // (px a second, in the phone's own; the videos that fill the screen once more)
+const streamPage7 = (list, gap = 0) => `<div class="gpg7" data-n="${list.length}" style="position:absolute;left:0;right:0;top:0">${pageRows(`<i style="height:${gap}px"></i>` + [...list, ...list.slice(0, STREAM_MORE)].join(""))}</div>`;
+// clocked false: from where it stands (a feed that waits for something first: called in a step of the story). One with the clock
+// begins at its first video: the space above that came by once in every turn, black through a glass top bar
+function stream7(box, clocked = true) {
+  const pg = box.querySelector(".gpg7"), th = pg.querySelectorAll(".th7"), y = th[+pg.dataset.n].offsetTop - th[0].offsetTop, y0 = clocked ? th[0].offsetTop : 0, ms = y / STREAM7 * 1000;
+  pg.classList.add("endless7"); return ownMove(pg, [{ transform: `translateY(${-y0}px)` }, { transform: `translateY(${-y0 - y}px)` }], { duration: ms, delay: clocked ? -(filmNow() % ms) : 0 });
+}
+// upAndDown7: a page scrolled down and back up, over and over, without a beginning to go back to (the same words, "other such
+// locations fixed too?"). page goes by; each of `leave` ([element, where it goes]) is away while the page goes down, as
+// YouTube's bars are, and back while it goes up
+const UPDOWN_MS = 8000;
+function upAndDown7(page, leave) {
+  const ease = "cubic-bezier(.4,0,.6,1)", o = { duration: UPDOWN_MS }, far = Math.min(STREAM7 * UPDOWN_MS / 2000, page.scrollHeight - page.closest(".dev").clientHeight);
+  page.classList.add("endless7"); ownMove(page, [{ transform: "none", easing: ease }, { transform: `translateY(${-far}px)`, easing: ease }, { transform: "none" }], o);
+  for (const [e, to] of leave) ownMove(e, [{ transform: "none" }, { transform: "none", offset: .06, easing: ease }, { transform: to, offset: .11 }, { transform: to, offset: .55, easing: ease }, { transform: "none", offset: .6 }, { transform: "none" }], o);
+}
 const tgt7 = (html, w) => `<div class="tgt7${w ? " w7" : ""}">${html}</div>`;
 // Morphe's settings as this editor redraws them (Max, Dec 9, Settings button action: "make it more obvious in the animation
 // what is default and what is morphe settings ... "morphe" settings should show our redesign anyway. not the old format.
@@ -134,11 +179,13 @@ const ytSettings7 = (cls = "") => `<div data-part="" class="yts7 ${cls}" style="
 const PAGE_TURN_MS = 320;
 function pageTurn7(el, change, how = "slide", ms = PAGE_TURN_MS) {
   // the copy sits over el, beside it in its parent (never inside it: the story's own look-ups in el must not find the copy)
-  const host = el.parentElement; if (getComputedStyle(host).position === "static") host.style.position = "relative";
+  // (a page that fills the phone, .pg7, is placed by the phone itself: its bare wrapper made the frame of reference had
+  // no height, and the old page went out as a black screen with three icons)
+  const host = el.parentElement; if (getComputedStyle(el).position !== "absolute" && getComputedStyle(host).position === "static") host.style.position = "relative";
   const ghost = el.cloneNode(true); ghost.classList.add("pt7"); ghost.removeAttribute("id");
   ghost.querySelectorAll(".finger, .waves").forEach(e => e.remove()); ghost.querySelectorAll("[id]").forEach(e => e.removeAttribute("id"));
   Object.assign(ghost.style, { position: "absolute", left: el.offsetLeft + "px", top: el.offsetTop + "px", width: el.offsetWidth + "px", height: el.offsetHeight + "px",
-    boxSizing: "border-box", margin: "0", zIndex: "7", pointerEvents: "none", transition: "none", overflow: "hidden" });
+    boxSizing: "border-box", margin: "0", zIndex: "7", pointerEvents: "none", transition: "none", overflow: how === "fade" ? getComputedStyle(el).overflow : "hidden" }); // (cut at el's edge only to slide past it: a picture that reaches out of el, a player as wide as its phone, went narrower for the fade)
   el.after(ghost);
   change();
   const d = Math.round(ms * scStretch), ease = "cubic-bezier(.4, 0, .2, 1)", moving = c => !c.matches(".waves, .finger");
@@ -151,6 +198,60 @@ function pageTurn7(el, change, how = "slide", ms = PAGE_TURN_MS) {
   }
   a.onfinish = () => ghost.remove();
   return ghost;
+}
+// The same parts in other places: each part that is there before and after (data-gl, its name) goes from where it was to where
+// it is, at its old size and corner first, so no word is ever drawn twice over another (a crossfade of a row whose parts move
+// showed two Subscribe buttons and two counts, Max, Dec 31: "Customize portrait buttons animation broken"). A part that is new
+// fades in, one that is gone fades out where it was. el must clip (overflow: hidden): what is under it follows its height.
+const GLIDE7 = ["width", "height", "marginRight", "marginBottom", "paddingLeft", "paddingRight", "borderTopLeftRadius", "borderTopRightRadius", "borderBottomLeftRadius", "borderBottomRightRadius", "maxWidth", "columnGap", "fontSize"];
+function glide7(el, change, ms = 420) { const was = glideLook(el); change(); glideFrom(el, was, ms); }
+const glideParts = el => new Map([...el.querySelectorAll("[data-gl]")].map(e => [e.dataset.gl, e])), px7 = v => parseFloat(v) || 0;
+const glideOne = e => { const cs = getComputedStyle(e), o = {}; GLIDE7.forEach(p => { o[p] = cs[p]; }); return { e, r: e.getBoundingClientRect(), o }; };
+function glideLook(el) {
+  const o0 = el.getBoundingClientRect(), h0 = px7(getComputedStyle(el).height), was = new Map([...glideParts(el)].map(([n, e]) => [n, glideOne(e)]));
+  return { o0, k0: h0 / o0.height || 1, h0, was, gone: [...was].map(([n, s]) => [n, s.e.cloneNode(true), s]) };
+}
+function glideFrom(el, { o0, k0, h0, was, gone }, ms) {
+  const t = { duration: ms * scStretch, easing: "cubic-bezier(.4, 0, .2, 1)" }, now = glideParts(el), is = new Map([...now].map(([n, e]) => [n, glideOne(e)]));
+  const h1 = px7(getComputedStyle(el).height); if (Math.abs(h1 - h0) > .1) el.animate([{ height: h0 + "px" }, { height: h1 + "px" }], t);
+  // its size first (what it gives up or takes is made up for by its margin, so the parts beside it stand still for their own
+  // way), then where that leaves it: the parts are read in the order they are drawn, one inside another too
+  now.forEach((e, n) => {
+    const a = was.get(n), b = is.get(n); if (!a) { e.animate([{ opacity: 0 }, { opacity: 0, offset: .35 }, { opacity: 1 }], t); return; }
+    const k = px7(b.o.width) / b.r.width || 1, from = {}, to = {}, w0 = a.r.width * k, h = a.r.height * k, w1 = px7(b.o.width), h1 = px7(b.o.height);
+    for (const p of GLIDE7) if (!/^(width|height|margin)/.test(p) && a.o[p] !== b.o[p] && px7(b.o[p]) + px7(a.o[p])) { from[p] = a.o[p]; to[p] = b.o[p]; }
+    if (Math.abs(w0 - w1) > .1) { from.width = w0 + "px"; to.width = w1 + "px"; from.marginRight = px7(b.o.marginRight) + w1 - w0 + "px"; to.marginRight = b.o.marginRight; }
+    if (Math.abs(h - h1) > .1) { from.height = h + "px"; to.height = h1 + "px"; from.marginBottom = px7(b.o.marginBottom) + h1 - h + "px"; to.marginBottom = b.o.marginBottom; }
+    if (Object.keys(from).length) e.animate([from, to], t);
+    const r = e.getBoundingClientRect(), x = (a.r.left - r.left) * k, y = (a.r.top - r.top) * k;
+    if (Math.abs(x) + Math.abs(y) > .1) e.animate([{ transform: `translate(${x}px,${y}px)` }, { transform: "none" }], t);
+  });
+  const k = k0; if (getComputedStyle(el).position === "static") el.style.position = "relative";
+  gone.forEach(([n, g, s]) => {
+    if (now.has(n) || s.e.parentElement?.closest("[data-gl]") && !now.has(s.e.parentElement.closest("[data-gl]").dataset.gl)) return;
+    g.classList.add("gone8"); Object.assign(g.style, { position: "absolute", left: (s.r.left - o0.left) * k + "px", top: (s.r.top - o0.top) * k + "px", width: s.o.width, margin: 0, pointerEvents: "none" });
+    el.append(g); g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: t.duration * .35, fill: "forwards" }).onfinish = () => g.remove();
+  });
+}
+// A pair drawn anew in a picture already seen from near (another option, a later round, a setting beside it: steady, kit.js) goes
+// on from what was there: the camera from where it stood, and every part with a name of its own (data-gl, in a [data-glw]) from
+// how it looked. carrySeen: the phones as they are now; carryOn: the same phones, drawn anew, take it over from there
+const CARRY_MS = 380;
+const carrySeen = box => [...box.querySelectorAll(".dev")].map(d => {
+  const z = d.querySelector(".zm7"), w = z && z.querySelector("[data-glw]");
+  return { look: lookOf(d), camera: z ? getComputedStyle(z).transform : "none", z: z && z.getBoundingClientRect(), parts: w && glideLook(w) };
+});
+function carryOn(box, had) {
+  [...box.querySelectorAll(".dev")].forEach((d, i) => {
+    const was = had[i] || had[0], z = d.querySelector(".zm7"); if (!was || !z || !samePicture(was.look, lookOf(d))) return;
+    const to = getComputedStyle(z).transform, w = z.querySelector("[data-glw]"), from = was.camera;
+    if (w && was.parts && had[i]) { // (its phone may stand elsewhere on the page now, and the camera too)
+      const o = z.getBoundingClientRect(), k = o.width / was.z.width || 1, at = r => new DOMRect(o.left + (r.left - was.z.left) * k, o.top + (r.top - was.z.top) * k, r.width * k, r.height * k), P = was.parts;
+      const was7 = new Map([...P.was].map(([n, s]) => [n, { ...s, r: at(s.r) }]));
+      glideFrom(w, { o0: at(P.o0), h0: P.h0, k0: P.h0 / at(P.o0).height || 1, was: was7, gone: P.gone.map(([n, g]) => [n, g, was7.get(n)]) }, CARRY_MS);
+    }
+    if (from !== to) for (const e of [z, d.querySelector(":scope > .zf7")]) if (e) e.animate([{ transform: from }, { transform: to }], { duration: CARRY_MS * scStretch, easing: NEAR_EASE });
+  });
 }
 // A Short filling the phone: video, its channel line at the bottom and the action column on the right.
 // Messages on it go in the free middle, never over the channel line at the bottom.
@@ -223,7 +324,7 @@ function clock7(dev, label) {
   dev.insertAdjacentHTML("beforeend", `<div class="clock7"><div class="face"><i class="h"></i><i class="m"></i></div><span>${label}</span></div>`);
   return dev.querySelector(".clock7");
 }
-function check7(dev, text, ok = true) { dev.insertAdjacentHTML("beforeend", `<div class="check7 ${ok ? "ok" : "no"}">${ico7(ok ? "toggle" : "close", 9, ok ? "#4caf50" : "#ff0033")}<span>${text}</span></div>`); }
+function check7(dev, text, ok = true) { dev.insertAdjacentHTML("beforeend", `<div class="check7 ${ok ? "ok" : "no"}">${ico7(ok ? "check" : "close", 9, ok ? "#4caf50" : "#ff0033")}<span>${text}</span></div>`); }
 // The finger goes to a part of the phone (its middle, or a point inside it given as fractions).
 // A part's flash (flash7: two pulses of a blue ring) settles as the finger is sent to it: the second pulse landed
 // with the tap and read as a double tap (Download post images).
@@ -318,6 +419,8 @@ export {
   acts7,
   barNow,
   big7,
+  carryOn,
+  carrySeen,
   chat7,
   check7,
   chip7,
@@ -326,6 +429,8 @@ export {
   feed7,
   fingerOn,
   flashX7,
+  flip7,
+  glide7,
   hidePage,
   ico7,
   item7,
@@ -345,26 +450,35 @@ export {
   short7,
   shortUI7,
   shortsNav7,
+  stream7,
+  streamPage7,
   sv7,
   swipeShort7,
+  switch7,
   tab7,
   tabName7,
   tgt7,
   top7,
   topHalf7,
+  upAndDown7,
   views7,
   x7,
   you7,
   ytSettings7,
 };
 expose({
+  CARRY_MS: () => CARRY_MS,
+  GLIDE7: () => GLIDE7,
   MARK_T: () => MARK_T,
   MOVE_YOU: () => MOVE_YOU,
   NAV7: () => NAV7,
   NAV_ORDER: () => NAV_ORDER,
   PAGE_TURN_MS: () => PAGE_TURN_MS,
   SHORTS7: () => SHORTS7,
+  STREAM7: () => STREAM7,
+  STREAM_MORE: () => STREAM_MORE,
   TOOLBAR_ORDER: () => TOOLBAR_ORDER,
+  UPDOWN_MS: () => UPDOWN_MS,
   YT_SETTINGS: () => YT_SETTINGS,
   acts7: () => acts7,
   asLibrary7: () => asLibrary7,
@@ -372,6 +486,8 @@ expose({
   barNow: () => barNow,
   big7: () => big7,
   calmFlash: () => calmFlash,
+  carryOn: () => carryOn,
+  carrySeen: () => carrySeen,
   chan7: () => chan7,
   chat7: () => chat7,
   check7: () => check7,
@@ -381,6 +497,12 @@ expose({
   feed7: () => feed7,
   fingerOn: () => fingerOn,
   flashX7: () => flashX7,
+  flip7: () => flip7,
+  glide7: () => glide7,
+  glideFrom: () => glideFrom,
+  glideLook: () => glideLook,
+  glideOne: () => glideOne,
+  glideParts: () => glideParts,
   hidePage: () => hidePage,
   ico7: () => ico7,
   item7: () => item7,
@@ -394,6 +516,7 @@ expose({
   pageTurn7: () => pageTurn7,
   pb7: () => pb7,
   player7: () => player7,
+  px7: () => px7,
   row7: () => row7,
   sb7: () => sb7,
   search7: () => search7,
@@ -402,13 +525,17 @@ expose({
   shortN: () => shortN,
   shortUI7: () => shortUI7,
   shortsNav7: () => shortsNav7,
+  stream7: () => stream7,
+  streamPage7: () => streamPage7,
   sv7: () => sv7,
   swipeShort7: () => swipeShort7,
+  switch7: () => switch7,
   tab7: () => tab7,
   tabName7: () => tabName7,
   tgt7: () => tgt7,
   top7: () => top7,
   topHalf7: () => topHalf7,
+  upAndDown7: () => upAndDown7,
   val7: () => val7,
   views7: () => views7,
   x7: () => x7,

@@ -2,12 +2,12 @@
 // The restart prompt, and popups that grow out of what was tapped.
 import "./list-search.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
-import { $, paint } from "./dom.js";
+import { $, paint, pxRect } from "./dom.js";
 import { motion } from "./motion.js";
 import { I, LS_STATE, PREF, esc, rowless, setPrefs, shownTitle, state } from "./core.js";
 import { baseline, setBaseline } from "./scenes/sections.js";
 import { renderBar } from "./list.js";
-import { GLIDE_REDUCED } from "./list-glide.js";
+import { GLIDE_REDUCED, fitOpts } from "./list-glide.js";
 import { commit } from "./list-search.js";
 import { storeBaseline } from "./list-changes.js";
 import { snack } from "./interactions.js";
@@ -141,6 +141,31 @@ function dlgRow() {
   const least = box.scrollHeight - (part ? partTall(part) - Math.min(PART_MIN, part.scrollHeight) : 0);
   dlg.classList.toggle("dlgrow", least > kbEdge() - kb - (dlg.classList.contains("low") ? 20 : typingTop() + 8));
 }
+// Buttons side by side share the line evenly while every label fits its button; else fewer to a line, down to one, where a
+// long label wraps (list.css .eqrow). Which rows: the dialogs' own, and any dialog's buttons once room is short (.dlgrow).
+function actsFit() {
+  const box = $("dlgBox"), row = $("dlg").classList.contains("dlgrow");
+  box.querySelectorAll(".acts, .iexrow, .capaskb").forEach(a => {
+    const b = [...a.children].filter(x => x.matches(".dbtn")), on = b.length > 1 && (a.matches(".cpacts, .capacts, .iexrow, .capaskb") || row && a.parentElement === box);
+    a.classList.toggle("eqrow", on); b.forEach(x => x.classList.remove("alone")); if (!on) { a.style.removeProperty("--cols"); return; }
+    let n = b.length; do a.style.setProperty("--cols", n); while (b.some(x => x.scrollWidth > x.clientWidth) && --n > 1); a.style.setProperty("--cols", n);
+    if (n > 1 && b.length % n === 1) b[b.length - 1].classList.add("alone");
+  });
+}
+// The words of a pop-up's choices stay whole at every text size (Dec 31): a grid of choices gets the columns its labels need,
+// as in the list, and a toggle with longer names than a line has room for takes the line, its letters as large as the
+// longest word allows in its half.
+let wordCtx = null;
+function popWords(root = $("dlgBox")) {
+  fitOpts(root);
+  root.querySelectorAll(".dlglist .lt7").forEach(b => {
+    b.style.fontSize = ""; b.classList.remove("wide"); const row = b.closest(".row"); if (!row || !b.offsetWidth) return;
+    if (!b.closest(".onelt")) { const c = getComputedStyle(row); if (b.offsetWidth <= row.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight) + 1) return; b.classList.add("wide"); }
+    const s = [...b.querySelectorAll("span")], c = getComputedStyle(s[0]), fs = parseFloat(c.fontSize); wordCtx = wordCtx || document.createElement("canvas").getContext("2d"); wordCtx.font = `${c.fontWeight} ${fs}px ${c.fontFamily}`;
+    const need = Math.max(...s.flatMap(e => e.textContent.split(/[\s-]+/)).map(w => wordCtx.measureText(w).width)) + 1, room = s[0].clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight);
+    if (need > room) b.style.fontSize = Math.max(10.5, fs * room / need).toFixed(2) + "px";
+  });
+}
 function dlgFit() {
   const part = dlgPart(), seen = [$("dlgBox"), part].map(e => e?.scrollTop);
   $("dlg").style.setProperty("--dlg-kb", "0px"); // (the last keyboard's room held the scrim taller than a page just ended at that keyboard)
@@ -150,7 +175,7 @@ function dlgFit() {
   dlg.style.setProperty("--vh", (soon ? innerHeight - soon : kbUp ? kbEdge() : innerHeight) / 100 + "px");
   dlg.classList.toggle("typeup", up); dlg.classList.toggle("typetop", top);
   dlg.style.setProperty("--dlg-kb", (low || up ? kb : 0) + "px");
-  const over = () => box.scrollHeight - box.clientHeight; dlg.classList.remove("dlgover");
+  const over = () => box.scrollHeight - box.clientHeight; dlg.classList.remove("dlgover"); popWords(); actsFit();
   const lay = low ? () => {
     const at = dlg._lowTop || 0;
     dlg.style.setProperty("--dlg-top", at + "px"); dlg.style.setProperty("--dlg-dim", at + "px");
@@ -180,7 +205,8 @@ function dlgFit() {
       if (more > 0) { const tall = partTall(part), least = Math.min(PART_MIN, tall); part.style.minHeight = least + "px"; part.style.maxHeight = Math.max(least, tall - more) + "px"; }
     }
   };
-  lay(); if (over() > 1 && !dlg.classList.contains("dlgrow")) { dlg.classList.add("dlgrow"); lay(); }
+  lay(); if (over() > 1 && !dlg.classList.contains("dlgrow")) { dlg.classList.add("dlgrow"); actsFit(); lay(); }
+  if (part?.matches("textarea")) part.style.overflowY = part.scrollHeight > part.clientHeight + 1 ? "auto" : ""; // (held shorter than its text here: the rest is a scroll away)
   dlg.classList.toggle("dlgover", over() > 1); dlgScrolled(seen);
   const acts = box.querySelector(":scope > .acts"); // (the browser brings a focused field into view above them, where dlgFieldSeen has it)
   box.style.scrollPaddingBottom = over() > 1 && acts ? acts.offsetHeight + parseFloat(getComputedStyle(box).paddingBottom) + 4 + "px" : "";
@@ -220,7 +246,7 @@ function dlgGlide(opening) {
 // list a search field narrows down (it was all under the buttons while its search was typed)
 function dlgFieldSeen() {
   const part = dlgPart(), f = dlgTyping, over = $("dlg").classList.contains("dlgover"); if (!f || part === f) return;
-  const see = (el, edge, e = f) => { const under = e.getBoundingClientRect().bottom + 4 - edge.getBoundingClientRect()[el === edge ? "bottom" : "top"]; if (under > 0) el.scrollTop += under; };
+  const see = (el, edge, e = f) => { const under = pxRect(e).bottom + 4 - pxRect(edge)[el === edge ? "bottom" : "top"]; if (under > 0) el.scrollTop += under; };
   if (part?.contains(f)) see(part, part);
   if (over) see($("dlgBox"), $("dlgBox").querySelector(":scope > .acts") || $("dlgBox"), part?.matches(".chlist") ? part : f);
 }
@@ -352,6 +378,7 @@ export {
   pendingDialog,
   pendingRestart,
   popFrom,
+  popWords,
   restartDialog,
   setCardTap,
   setDlgOnClose,
@@ -370,6 +397,7 @@ expose({
   SEG3_KEEP: () => SEG3_KEEP,
   SQ_LAST: () => SQ_LAST,
   SQ_MIN: () => SQ_MIN,
+  actsFit: () => actsFit,
   cardAnim: () => cardAnim,
   cardFrames: () => cardFrames,
   cardOrigin: () => cardOrigin,
@@ -402,12 +430,14 @@ expose({
   pendingRestart: () => pendingRestart,
   pendingRows: () => pendingRows,
   popFrom: () => popFrom,
+  popWords: () => popWords,
   resetConfirm: () => resetConfirm,
   restartDialog: () => restartDialog,
   savedPending: () => savedPending,
   setCardTap: () => setCardTap,
   setDlgOnClose: () => setDlgOnClose,
   webLeave: () => webLeave,
+  wordCtx: () => wordCtx,
 }, {
   cardAnim: v => (cardAnim = v),
   cardOrigin: v => (cardOrigin = v),
@@ -415,4 +445,5 @@ expose({
   dlgFocusT: v => (dlgFocusT = v),
   dlgOnClose: v => (dlgOnClose = v),
   dlgOpener: v => (dlgOpener = v),
+  wordCtx: v => (wordCtx = v),
 });

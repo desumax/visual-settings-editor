@@ -2,7 +2,7 @@
 // The keyboard and typing: where its top edge is, and what rides up to stay in view (a text box's card in the list, a pop-up's field).
 import "./select.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
-import { $ } from "./dom.js";
+import { $, pageK, pxRect } from "./dom.js";
 import { motion } from "./motion.js";
 import { listAdd } from "./list-controls.js";
 import { GLIDE_REDUCED } from "./list-glide.js";
@@ -103,10 +103,10 @@ function typeGoal(h, rest, waited, fb = h) {
 function typingPlace(still) {
   const t = typing; if (!t) return;
   // where it rests: its box less the lift seen now (mid-glide too: a second resize of the same keyboard came while it moved)
-  const tr = getComputedStyle(t.card).transform, seen = tr && tr !== "none" ? new DOMMatrixReadOnly(tr).m42 : 0, r = t.card.getBoundingClientRect(), at = r.top - seen;
+  const tr = getComputedStyle(t.card).transform, k = pageK(), seen = tr && tr !== "none" ? new DOMMatrixReadOnly(tr).m42 * k : 0, r = t.card.getBoundingClientRect(), at = r.top - seen;
   if (still) t.card.classList.add("typestill");
   const line = t.f.closest(".lrow, .ladd, label, .row") || t.f, fb = Math.min(r.height, line.getBoundingClientRect().bottom - r.top);
-  t.card.style.setProperty("--type-y", (typeGoal(r.height, t.y0 ?? at, t.waited, fb) - at).toFixed(1) + "px");
+  t.card.style.setProperty("--type-y", ((typeGoal(r.height, t.y0 ?? at, t.waited, fb) - at) / k).toFixed(1) + "px");
   if (still) requestAnimationFrame(() => t.card.classList.remove("typestill"));
 }
 // The card keeps its own look while it rides up (Speed whitelist: it turned another colour). A card is
@@ -116,7 +116,7 @@ function typingPlace(still) {
 const TYPE_FILL = ["background-image", "background-size", "background-position", "background-repeat"];
 const cssLayers = v => { const out = []; let d = 0, cur = ""; for (const ch of String(v)) { if (ch === "(") d++; if (ch === ")") d--; if (ch === "," && !d) { out.push(cur.trim()); cur = ""; } else cur += ch; } if (cur.trim()) out.push(cur.trim()); return out; };
 function typingFill(card) {
-  const cs = getComputedStyle(card), ph = card.closest(".phone") || document.body, ps = getComputedStyle(ph), pr = ph.getBoundingClientRect(), cr = card.getBoundingClientRect();
+  const cs = getComputedStyle(card), ph = card.closest(".phone") || document.body, ps = getComputedStyle(ph), pr = pxRect(ph), cr = pxRect(card);
   const imgs = [], sizes = [], pos = [], flat = c => `linear-gradient(${c}, ${c})`;
   const own = cs.backgroundImage !== "none" ? cssLayers(cs.backgroundImage) : [], ownSize = cssLayers(cs.backgroundSize), ownPos = cssLayers(cs.backgroundPosition);
   own.forEach((im, i) => { imgs.push(im); sizes.push(ownSize[i % ownSize.length] || "auto"); pos.push(ownPos[i % ownPos.length] || "0% 0%"); });

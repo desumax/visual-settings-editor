@@ -2,6 +2,88 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
+## The green outline of Snackbar (branch `claude/morphe-2.9-beta`, Jan 1, checks/79.js)
+- **Request (Max, Jan 1):** "the green outline is missalligned. check that it's isolated".
+- **Done, preview v317:** at rest it was right; in the pop after a tap the two snackbars grew 12 % past their halves of the preview, were cut off and their outlines crossed. A part now grows no further than what clips it leaves room for it and its outline (`popOrigin`, `--pop-s`).
+- **Checked** (headless): 249 parts of every tab at rest and in the pop, only Snackbar was off; 59 related checks pass. Not the whole suite, not a phone.
+- **Noticed, left:** with Glass style Liquid the light half shows dark text on dark glass (`SCENES.snackbar`, misc.js: the swap to a light fill does not match the liquid paint).
+- **Second round (Max: "it is not in webview"), preview v318:** a desktop browser draws the phone smaller, and everything placed by screen pixels inside it was shrunk twice: every outline, toggle and tab glides, demo fingers, chips, menus, held cards. All of it now measures with `pxRect` (dom.js). A phone was never affected.
+- **Settings under a title line up with it (Max, Jan 2), preview v326:** a card's first level starts at its title's left edge, without the tree line; only sub-settings of those (`.deep`) step in. An open card's title row is tinted with a line beneath; the YouTube design, which has no cards, also closes the group with a strip (workbench.css, theme-youtube.css). A row Morphe makes while the app runs joins the one main switch of its own screen (`buildKids`, members.js): Return YouTube Dislike's statistics stood above Channel bar. checks/85.js. Also fixed there: since v324 the moving glass was missing for one frame after a quick tap, when the cards were drawn anew (`liquidCarry`, liquid.js).
+- **Checked (Jan 2):** the whole suite on this state; what it found (the missing frame, a group name repeated over the new rows) is fixed and those checks and the glass, tap, card and name checks ran again. Not on a phone.
+- **A white bar over a box's name (Max, Jan 2), preview v324:** a name that does not fold kept a 12 px margin inside its card, five boxes in Feed and DeArrow. Every box name is its card's top now (workbench.css). Second check in checks/83.js.
+- **The pill hitch, second round (Max, Jan 2: "not completely gone"), preview v324:** the moving glass takes its full canvas at the press and never resizes while it moves (`lqDraw`, `fit`); a pick's preview, cards and comparison are drawn in frames of their own (`cardsSoon`, select.js), the side cards once the tap is over. checks/84.js. L-61.
+- **A group's name twice on the phone (Max, Jan 2), preview v323:** rows the catalogue doesn't know took their sub-screen's name as a box title right under the heading that says it. `shareCards` (list-render.js) now knows the heading above. checks/83.js builds a phone with two such rows on every Morphe sub-screen.
+- **Lag of a tapped pill (Max, Jan 2, Watch page > Actions), preview v322:** one frame drew the cards and the phone comparison. The comparison now comes one frame later (`storySoon`, select.js; L-60). checks/82.js.
+- **Buttons in a column of toggles (Max, Jan 2, Launcher actions), preview v321:** "More" and "Take me" over or under toggles of their own card are as wide as those (`goWide`, list-fit.js, `.gow`); beside a title they keep their own width. "Change" in a list of toggles is round like them. checks/81.js walks every tab.
+- **Words in a turning pair (Max, Jan 2, Show video scale button), preview v320:** labels and pills were sized once, for the scale the pair began at, and shrank with it at a turn (12 to 8 px; 4.8 px in the Ambient mode stories). `--dsc` now follows each turn, and two phones on their side get words 10 % larger (`LAND_TEXT`, kit.js). checks/80.js plays every story that turns a phone.
+- **Third round (Max: a fault by phone size "is not acceptable"), preview v319:** every part of every tab measured at 280, 320, 360, 375, 393, 430, 600 and 740 (landscape) px, in the web page and the app's page: no fault. `pageK` measures the phone as drawn instead of reading the style. Phone sizes and the editor's own size (80 %, 130 %) are in checks/79.js for good (`SIZES=index.html` or `SIZES=app/index.html` walks all eight).
+
+## "More" and "Take me" use the room above (branch `claude/morphe-2.9-beta`, Jan 1, checks/73.js)
+- **Request (Max, Jan 1):** the button "should utilize more upper space"; "like a square button"; "decide on a good design considering combinations of space". Move Fade out glass top bar and Glass opacity to their place.
+- **Done, preview v318:** `goSpot` (list-fit.js) picks the shape by the room: a small line above the title takes the square over both lines; a title alone the flat one on its line; no room beside the title the square, with the first line under the title ending before it; no room for that either the flat one at the end of the description's first line, or under the toggle. The two settings left the New tab. v319: beside a wheel the square's top is the wheel's top, with its corners.
+- **Checked** (headless): every card with the button at 320, 360, 390 and 412 px, large text too; 90 related checks pass. Not a phone.
+
+## No flicker while a wheel turns, and pages that scroll without an end (branch `claude/morphe-2.9-beta`, Jan 1, checks/78.js)
+- **Request (Max, Jan 1):** "there's a flickering as you switch the wheel live" (Tint); are the other places that scroll fixed too; the scroll 30% faster.
+- **Done, preview v316:**
+  - *Flicker:* every value of the wheel made the glass's contrast filter anew, whose mask was not read yet (10 steps of light too bright for a frame), and began the feed's motion again; the changed phone wore the other one's light for a frame. Each glass now has one filter of its own that only changes its numbers (`bendContrast`), keeps its own light until the next is read (`bendWorn`), and a motion on its own clock goes on while a wheel turns (`ownMove`, kit.js). The same fault was in Glass bar height, width and opacity, and the feed's in Glass top bar opacity.
+  - *Scroll:* `STREAM7` 26 px a second, was 20. New without an end: Snackbar (liquid glass), Interface ambient colors (`stream7`), Auto-hiding navigation bar, Miniplayer moving on scroll (`upAndDown7`: down and back up, so the bars leave and return).
+  - *Seam:* in the three Glass top bar previews the black space above the first video came by once in every turn, seen through the glass. A feed begins at its first video now, so its end is its beginning.
+  - *Stay as they are:* where the scroll is the thing shown (Dim while scrolling, Load queue pages on scroll, Playback in feeds), and glass over a video or a menu, whose page does not scroll in the app.
+- **Checked** (headless): the whole suite, 885 passed and 5 failed. Three were from this work (the seam, and two that read one phone a frame after the other) and pass now; `glide-end-no-pop` passes by itself. After the last change the 209 checks around it again, not the whole suite: 208 passed. **Still failing beside other runs:** `glass-held-glass-follows-a-finger-on-toggles-pills-and-buttons` (06.js), as before this work; it passed once by itself.
+- **Not checked:** a phone.
+
+## Zoom choices, and a camera that stays (branch `claude/morphe-2.9-beta`, Jan 1, checks/77.js)
+- **Request (Max, Jan 1):** check Second line; take his zoom answers into the engine; a zoom that starts over when an option or a related setting is picked is "globally forbidden", a page that goes on scrolling matters more than a zoom loop; Tint looks the same at 20% and 60%; "More" of Launcher actions is gone.
+- **Done, preview v315:**
+  - *Zoom:* 12 of 35 are on (`PLAN_NEAR`), 23 stay as they were. A choice that plays elsewhere on the phone is seen whole (`not`).
+  - *Camera:* it goes near once and stays, over rounds, options and settings with the same picture (`steady`, `samePicture`). Leaving the setting for another picture, or closing it, ends that. Three stories that begin elsewhere on the screen are seen whole again each round (`NEAR_LATE`).
+  - *Feeds:* the glass settings have one page that never stops (`stream7`): Glass style, Tint, the three Glass top bar ones, Refresh indicator, Hidden miniplayer tab, Liquid glass miniplayer.
+  - *Tint:* Morphe makes the tint at least 55% over bright pages, so there 20% and 60% are the same in the real app too. The preview had only very bright and very dark pictures; it has mid-tone ones now, high enough that the bar is over one for about three quarters of the way; over the dark row of a title 20% and 60% still look alike.
+  - *Second line, First line:* Video title and Title and Channel were cut to the same letters. Short names now.
+  - *More:* it was there only for a setting unlocked in a pop-up of that same screen. It is read from the settings now.
+- **Checked** (headless): the whole suite, 878 passed and 10 failed; nine pass since (five were one fault of the camera, four were checks that expected a fresh zoom or rounds, `glide-end-no-pop` fails only beside other runs). After the last changes the 203 checks around them again, not the whole suite. **Still failing:** `glass-held-glass-follows-a-finger-on-toggles-pills-and-buttons` (06.js), the same without this work (3 of 3 on b6be8e4): the glass arrives under the finger, but its place at the start is measured while it still moves.
+- **Not checked:** a phone; the two phone checks in HANDOFF.md wait for the next test release. Morphe 2.9.0-dev.9 is out, dev.7 is loaded.
+
+## Max's second list for the New tab (branch `claude/morphe-2.9-beta`, Dec 31, checks/70.js to 76.js)
+- **Request (Max, Dec 31):** 19 settings to their final place, twelve previews and pop-ups corrected, search and place remembered, and the zoom comparison built into the engine "for a review of animations where it might be more useful than current". Permanent rule: every correction also patches the shared code.
+- **Done:** all of it, preview v314. Built in six parts, joined, looked over twice (13 faults found and fixed).
+- **Classes that are closed now:** a turned wheel restarts a preview (`replayPass`, `keepParts`); a number whose picture stops without a word (`ENDS`); a preview that waits over a second (`STILL_MAX_MS`); two settings of a family that show the same or nothing (checks/71.js); a More pop-up with settings that change nothing, or choices that lock (checks/73.js); a switch drawn unlike Morphe's (`switch7`); a phone's turn that ends in a jump (`turnTo`).
+- **Zoom:** the engine can show any story from near (`PLAN_NEAR`, plan-framing.js, empty). 35 candidates are on a review page; Max picks, then they are switched on.
+- **Remembered place:** `place.js`, `LastPlace.java`: in memory only, gone with YouTube's process.
+- **Checked** (headless): the whole suite on the joined result.
+- **Not checked:** a phone (the black squares on Control buttons background opacity were never seen on the PC, the cause was read from the code), the Java side in a real app, a native build.
+- **Noticed, left:** Watched percentage can be set above 100 in the editor. Morphe 2.9.0-dev.8 is out, not loaded.
+- **Thread:** compacted nine times. New work belongs in a fresh thread.
+
+## Morphe 2.9.0-dev.7's settings and Max's list for the New tab (branch `claude/morphe-2.9-beta`, Dec 31, on 0.1.60, checks/61.js to 69.js)
+- **Request (Max, Dec 31):** "load the latest beta morphe patches", then a list for the New tab: missing or broken animations, 11 settings to their final place, glass that shows nothing, cut off pop-ups, wrong orientation, each "so it doesn't happen again".
+- **Done:** all of it. The catalogue is dev.7's (69c00cf63); the lists that replaced pairs of switches drive the preview (`MERGED`, `GLASS_PLACES`, `core.js`). Preview v313, same link. No pull request, merge or release asked for.
+- **Classes that are closed now:**
+  - *A preview that vanishes or never moves* (Playback buffer size and 15 others were lost by a clean-up of Nov 29 and a rename): `tools/regress/previews.txt` lists every setting's preview; `previews.js` fails when one goes, unless a reason is written.
+  - *A list that decides a story, looked up by name* (Show timed comments): `STORY_OF`.
+  - *Portrait settings shown wide* (Reduce button spacing): the orientation of 482 previews is measured.
+  - *Cut off pop-ups* (Optional 16:9 offset): every pop-up is opened at 320 px.
+  - *Lock texts that name a value that does not unlock*: every lock is tried.
+- **Found on the way:** the catalogue of v311 and v312 had emptied four caption language lists (Morphe moved them to `TranslationLanguages`); the extractor follows them now. The Liquid top bar had no bend in the large preview: a glass that reaches far out of the screen loses its lens in the browser, so it stays inside and `BENDS.top` bends the bottom edge only.
+- **Checked** (headless): the whole suite on the merged result, 850 checks; the two that failed pass (one timing in a new check, one under load). The glass checks again after the last fix.
+- **Not checked:** a phone, the Java side, a native build. Reset channel caption choices was tried in a simulated app only.
+- **Known, left:** Autoplay, quality, delay and alignment have general icons in Button positions; YouTube's own speed menu is not drawn in Custom speed menu; 218 settings never had a preview; two settings are both titled "Snackbar".
+- **Pull requests 66 and 71** (automatic catalogue updates) are superseded by this branch.
+- **Thread:** compacted eight times. New work belongs in a fresh thread.
+
+## No YouTube versions of our own (branch `claude/any-youtube-version`, Dec 31, on 0.1.60)
+- **Request (Max, Dec 31):** the YouTube versions Morphe Manager shows are "not complete", "not the ones supported by morphe patches" and "make no sense because the patch is
+  specifically designed to support any version". He accepted the recommendation: name no versions.
+- **Cause:** Manager shows one list per patch source, and ours was a copy of Morphe 2.8.0's, made by hand. On a version it lacked the patcher skipped the editor as incompatible.
+- **Built:** `COMPATIBILITY_YOUTUBE` without `targets`; `scripts/sync_compatibility.py` deleted; the Build workflow runs `listBundlePatches`, which now fails when the patch names a version.
+- **Tried in Morphe Manager 2.13.0** (emulator, Expert mode, Morphe 2.8.0): 0.1.60 shows two lists, this build Morphe's alone. With YouTube 20.26.46 picked, both sources are selected.
+- **Tried with the Morphe CLI 2.9.0, without `--force`:** on YouTube 21.49.128 with Morphe 2.8.0 and 2.9.0-dev.7 the editor is applied, and `saved.js` passes on both. On 21.30.216, which
+  the old list lacked, 0.1.60 is skipped and this build is applied (alone, without Morphe's patches, so it only logs its warning).
+- **Manager's own, before and after:** once a version row is tapped, only that row's source is selected ("1 source hidden. Tap to show"), so the editor has to be added back there.
+- **Known price:** with an APK of another version than the row picked, Manager's warning about the version may not show (read in its code, not tried).
+- **Not tried:** a phone; Manager with Morphe's pre-release.
+
 ## A light from the finger (branch `claude/bloom-tap`, Dec 30, on 0.1.57, checks/60.js)
 - **Request (Max, Dec 30):** "I like the bloom. for the main menu cards make it 20% more intense", and five more parts "only if work overhead is negligible".
 - **Built:** `web/js/bloom.js`. A soft light opens from the finger behind the part's words, and the part gets up to 5% smaller for a moment. Morphe and Original: 60% of it. With reduced motion on there is none.
@@ -344,7 +426,7 @@ Current work per thread, verified results and blockers. Replace a thread's entry
 - **On the newest Morphe (Dec 27):** passes with editor 0.1.50 on YouTube 21.49.128 with Morphe patches 2.8.0 and with 2.9.0-dev.2. (Patches 2.8.0 no longer apply
   to 21.44.528.) The test failed first, by its own fault: Feed now opens with a New settings block, so the first switch is below the screen; it scrolls there now.
 - **Found by it, on branch `claude/youtube-versions-2.8`:** the editor's list of YouTube versions was still that of Morphe 2.3.0. The patcher skipped the editor on 21.49.128
-  ("incompatible"), and the list also lacked 21.35.448, the newest version Morphe 2.8.0 calls stable. Now the list of 2.8.0 (`scripts/sync_compatibility.py`): the patcher
+  ("incompatible"), and the list also lacked 21.35.448, the newest version Morphe 2.8.0 calls stable. Then the list of 2.8.0 (no list at all since Dec 31): the patcher
   applies the editor without `--force`. 21.45.82, 21.44.528, 21.43.523, 21.30.216 and 20.51.39 left the list, as in Morphe's own. Not released.
 - **Limit:** run by hand, before a release.
 

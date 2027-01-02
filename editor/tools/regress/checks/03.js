@@ -417,11 +417,12 @@ module.exports = [
     report: "Nov 28 (14:35): Remove viewer discretion dialog, the black pill overlaps the dialog in the animation; the same rule for every story that opens a dialog or a sheet",
     async run() {
       const { p, ctx } = await open();
+      const more = await Promise.all([1, 2, 3].map(() => open())); // (four pages share the stories: one page alone needs over two minutes)
       const keys = await p.evaluate(() => Object.keys(SCN).filter(k => inVersion(k) && /sheet7\(|dlg7/.test(String(SCN[k]))));
       ok(keys.includes("morphe_remove_viewer_discretion_dialog"), "setup: the discretion story was not found");
       const bad = [];
-      for (const k of keys) {
-        const r = await p.evaluate(async k => {
+      await Promise.all([p, ...more.map(m => m.p)].map(async (page, n) => { for (const k of keys.filter((_, i) => i % 4 === n)) {
+        const r = await page.evaluate(async k => {
           setPicker(false); goToSetting(k); const out = new Set(), t0 = performance.now();
           const box = e => e.getBoundingClientRect(), op = e => { let o = 1; for (let x = e; x && !x.classList.contains("dev"); x = x.parentElement) o *= parseFloat(getComputedStyle(x).opacity); return o; };
           while (performance.now() - t0 < 3600) {
@@ -438,9 +439,9 @@ module.exports = [
           return [...out];
         }, k);
         if (r.length) bad.push(`${k.slice(7)}: ${r.join(", ")}`);
-      }
+      } }));
       ok(!bad.length, `pills drawn over a dialog or sheet: ${bad.join("; ")}`);
-      await ctx.close();
+      await ctx.close(); for (const m of more) await m.ctx.close();
     },
   },
   {
@@ -1317,7 +1318,7 @@ module.exports = [
         const t0 = performance.now(); let gone = null, offGone = false;
         for (let i = 0; i < 50 && gone == null; i++) { await wait(150); const sk = [...document.querySelectorAll("#canvas .sk")]; if (sk.length === 2) { if (+getComputedStyle(sk[1]).opacity < .5) gone = performance.now() - t0; if (+getComputedStyle(sk[0]).opacity < .5) offGone = true; } }
         let back = null; for (let i = 0; i < 30 && gone != null && back == null; i++) { await wait(100); const sk = [...document.querySelectorAll("#canvas .sk")]; if (sk.length === 2 && +getComputedStyle(sk[1]).opacity > .9) back = performance.now() - t0; }
-        out.skipShown = gone; out.offGone = offGone; out.skipBack = back;
+        out.skipShown = gone && gone - (PLAN_NEAR.morphe_sb_auto_hide_skip_button?.wait || 0) * scStretch; /* (seen from near, it waits for the camera: Max took that zoom, Jan 1) */ out.offGone = offGone; out.skipBack = back && back - gone;
         // Hide live streams (2.5.0-dev.8 took live streams out of the Shorts sequence): the swipe brings the live Short
         // Off and a regular one On
         await play("morphe_hide_shorts_live_streams"); await wait(1800);
@@ -1335,7 +1336,7 @@ module.exports = [
       });
       ok(r.taps >= 2, `the chapter skip's fingers did not both tap twice (${r.taps} of 2)`);
       ok(r.skipShown != null && r.skipShown > 800 && r.skipShown < 1700, `the On phone's Skip button hid after ${r.skipShown == null ? "never" : Math.round(r.skipShown) + " ms"} (Max, Nov 30: it stays 1 s, then the loop begins)`);
-      ok(r.skipBack != null && r.skipBack - r.skipShown < 2000, `the Skip button's next round came ${r.skipBack == null ? "never" : Math.round(r.skipBack - r.skipShown) + " ms"} after it hid`);
+      ok(r.skipBack != null && r.skipBack < 2000, `the Skip button's next round came ${r.skipBack == null ? "never" : Math.round(r.skipBack) + " ms"} after it hid`);
       ok(!r.offGone, "the Off phone's Skip button hid");
       ok(r.liveShorts.length === 2 && r.liveShorts.every(([l, live]) => live === /^(Off|Show)$/.test(l)), `Hide live streams: the live Short should come in Off only: ${JSON.stringify(r.liveShorts)}`);
       ok(r.apNames >= 3, `Autoplay in background On did not move through the next Shorts (${r.apNames} names)`);

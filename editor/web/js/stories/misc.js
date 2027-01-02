@@ -2,7 +2,7 @@
 // Stories: rolling numbers, exit fullscreen, ads, app look, snackbar, playback, DeArrow.
 import "./miniplayer-gestures.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose, ext } from "../env.js";
-import { $ } from "../dom.js";
+import { $, ENDS } from "../dom.js";
 import {
   A,
   ART,
@@ -310,12 +310,17 @@ def("look", "style", "theme_colors theme_color_dark theme_color_dark_custom them
 // SnackbarPatch: stock YouTube draws a snackbar in the opposite theme's colours (light on the dark page, dark on
 // the light one); Custom snackbar uses the dark theme colour on the dark page and the light one on the light page,
 // with black or white text, whichever reads better, and the corner radius and border below.
+// (a corner is never rounder than half the snackbar's height)
+ENDS.morphe_custom_snackbar_corner_radius = v => {
+  const e = (V("morphe_custom_snackbar_theme") || V("morphe_snackbar_glass")) && document.querySelector('#stage [data-k="morphe_hide_snackbar"] > div');
+  return e && v > Math.ceil(e.offsetHeight / 2) ? ["Fully round already", 60] : "";
+};
 SCENES.snackbar = () => {
   const custom = !!V("morphe_custom_snackbar_theme");
-  const r = custom ? Number(V("morphe_custom_snackbar_corner_radius")) || 0 : 8;
   // Glass snackbar (SnackbarPatch.glassOf): the page behind it blurred, in the glass of the navigation bar; the custom colors
   // are not used, the custom corners are
   const glass = !!V("morphe_snackbar_glass") && !V("morphe_hide_snackbar") && (liquid("snackbar") ? liquidPaint(1, { blur: 5 }) : glassPaint(glassAlpha()));
+  const r = custom || glass ? Number(V("morphe_custom_snackbar_corner_radius")) || 0 : 8;
   const stroke = custom ? String(V("morphe_custom_snackbar_stroke_color") || "#00000000") : "#00000000";
   const panel = lite => {
     const bg = custom ? String(V(lite ? "morphe_custom_snackbar_color_light" : "morphe_custom_snackbar_color_dark") || (lite ? "#F1F1F1" : "#212121")) : lite ? "#212121" : "#F1F1F1";

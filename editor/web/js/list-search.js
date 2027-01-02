@@ -4,7 +4,7 @@ import "./rehearse.js"; // runs first: the files keep their old order (tools/esm
 import { expose, ext } from "./env.js";
 import { textOf } from "./text-plan.js";
 import { hook } from "./hooks.js";
-import { $, paint } from "./dom.js";
+import { $, paint, pxRect } from "./dom.js";
 import {
   A,
   CAT,
@@ -43,12 +43,14 @@ import { fmtSum } from "./list-controls.js";
 import { renderList, smallScreen } from "./list-render.js";
 import { readyTake } from "./ready.js";
 import { PROXY_K, snack } from "./interactions.js";
-import { cancelSwitch, goToSetting, switchSection } from "./select.js";
+import { cancelSwitch, finishCards, goToSetting, switchSection } from "./select.js";
 import { applyAppColors, applyLayout } from "./layout.js";
 
 // ------------------------------------------------------------------ search
 let searching = false, query = "";
 function setQuery(v) { return (query = v); } // set from another file
+function setSearchFromMenu(v) { return (searchFromMenu = v); } // set from another file
+function setSearchAll(v) { return (searchAll = v); } // set from another file
 // A search started on the screen menu and closed without opening a result goes back to the menu
 // (it opened the screen of the last card used); search closes the menu while it is open.
 let searchFromMenu = false;
@@ -80,7 +82,7 @@ function setSearch(on, back = false) {
   }
   searching = on;
   // the bar grows out of the search button to both sides, and shrinks back into it
-  { const bar = $("searchBar"), b = bar.getBoundingClientRect(), r = $("btnSearch").getBoundingClientRect();
+  { const bar = $("searchBar"), b = pxRect(bar), r = pxRect($("btnSearch"));
     if (b.width && r.width) { bar.style.setProperty("--cl", Math.max(0, r.left - b.left) + "px"); bar.style.setProperty("--cr", Math.max(0, b.right - r.right) + "px"); } }
   $("app").classList.toggle("searching", on);
   $("btnSearch").setAttribute("aria-expanded", String(on));
@@ -224,7 +226,8 @@ function renderSearch() {
     : `<div class="shint">No settings match “${esc(query)}”.</div>`);
 }
 $("btnSearch").onclick = () => setSearch(true);
-$("qClose").onclick = () => { query = ""; setSearch(false); };
+// (the X alone empties the search: left with Back, its words are there again until YouTube restarts, place.js)
+$("qClose").onclick = () => { query = ""; searchAll = false; setSearch(false); };
 $("q").addEventListener("input", e => { query = e.target.value; searchAll = false; renderSearch(); });
 $("q").addEventListener("keydown", e => { if (e.key === "Enter") { const f = $("list").querySelector("[data-res]"); if (f) openResult(f.dataset.res); } });
 // a setting this device leaves out has no row to open: its result stays, and its reason pulses
@@ -239,15 +242,24 @@ hook("openResult", f => { openResult = f; }); // set from another file
 // the tab a result belongs to; a setting left out on this device keeps the tab it would be in
 const resSection = k => offDevice(k) && A[k] && SECTIONS.some(s => s.id === A[k].section) ? A[k].section : sectionOf(k);
 
+// The page's own cards beside the phone. A tap asks for them up to three times (the press, the change, the selection): they
+// are drawn once, when it is over, and only the ones that changed. Drawn inside the tap, their 400 elements were laid out
+// anew three times in the frame that starts the pill's glide (Max, Jan 2: the pills hitch in the preview)
+let inspectorT = 0;
+const INSPECTOR_MS = 450; // (past the glide of a pill and its landing)
 function renderInspector() {
   // the in-app editor never shows the inspector (app.css): drawing it there was a third of every change's work
   if (document.documentElement.classList.contains("inapp")) return;
+  clearTimeout(inspectorT); inspectorT = setTimeout(() => "requestIdleCallback" in window ? requestIdleCallback(drawInspector, { timeout: 1000 }) : drawInspector(), $("selCard").firstChild ? INSPECTOR_MS : 0);
+}
+function card(id, html) { const e = $(id); if (e._html !== html) { e._html = html; e.innerHTML = html; } }
+function drawInspector() {
   const k = selected, p = k && PREF[k];
-  if (!p) $("selCard").innerHTML = `<h2>Selected</h2><p>Nothing selected. Tap a component in the preview or a row in the list.</p>`;
+  if (!p) card("selCard", `<h2>Selected</h2><p>Nothing selected. Tap a component in the preview or a row in the list.</p>`);
   else {
     const a = A[k];
     const src = p.sourceFile ? `<a href="https://github.com/MorpheApp/morphe-patches/blob/main/${esc(p.sourceFile)}" target="_blank" rel="noopener">${esc(p.sourceFile.split("/").pop())}</a>` : "–";
-    $("selCard").innerHTML = `<h2>Selected</h2><h3>${esc(shownTitle(k))}</h3><p>${esc(cleanSum(k, fmtSum(k, typedLinesOut(k, p.summary || ""))) || summaryFor(k) || "")}</p>
+    card("selCard", `<h2>Selected</h2><h3>${esc(shownTitle(k))}</h3><p>${esc(cleanSum(k, fmtSum(k, typedLinesOut(k, p.summary || ""))) || summaryFor(k) || "")}</p>
       <dl class="kv">
         <dt>Key</dt><dd>${esc(k)}</dd>
         <dt>Adapter</dt><dd><span class="pill">${a ? (a.kind === "scenario" ? "ScenarioAnimation" : KIND_NAME[a.kind]) : KIND_NAME.fallback}</span></dd>
@@ -259,7 +271,7 @@ function renderInspector() {
         <dt>Patch</dt><dd>${esc(p.patch || "(internal)")}</dd>
         <dt>Source</dt><dd>${src}</dd>
         ${p.parents && p.parents.length ? `<dt>Depends on</dt><dd>${p.parents.map(x => esc((x.mode === "not" ? "!" : "") + x.key)).join("<br>")}</dd>` : ""}
-      </dl>`;
+      </dl>`);
   }
   const total = CAT.preferences.length;
   // Every setting is in the editor; what differs is how much the preview does for it. Three kinds,
@@ -277,35 +289,38 @@ function renderInspector() {
   const all = count(CAT.preferences.map(p => p.key));
   const tabs = SECTIONS.filter(s => s.id !== "misc").map(s => { const m = MEMBERS[s.id], keys = [...m.live, ...m.misc]; return { s, keys, c: count(keys) }; });
   const miscN = MEMBERS.misc ? MEMBERS.misc.live.length + MEMBERS.misc.misc.length : 0;
-  const openTabs = new Set([...$("covCard").querySelectorAll("details[open]")].map(d => d.dataset.s)); // stays open through redraws
-  $("covCard").innerHTML = `<h2>Coverage</h2>
+  const openTabs = [...$("covCard").querySelectorAll("details[open]")].map(d => d.dataset.s); // stays open through redraws
+  card("covCard", `<h2>Coverage</h2>
     <p class="covlead">All ${total} settings in Morphe are in the editor. The bars show how much the preview does for them.</p>
     <div class="covkey"><span><i class="anim"></i><b>${all.anim}</b> animated</span><span><i class="shown"></i><b>${all.shown}</b> shown, not animated</span><span><i class="ok"></i><b>${all.ok}</b> no preview, approved</span><span><i class="none"></i><b>${all.none}</b> no preview</span></div>
     <div class="covhelp">Animated: plays a demo or an Off / On comparison. Shown: drawn in the preview, or lights up the part of it it changes, without an animation. Approved: no preview, and fine that way. No preview: a plain setting row, under its tab's "More settings" (or in Miscellaneous when it has no tab). Tap a tab to see its settings without a preview.</div>
-    <div class="cov">${tabs.map(({ s, keys, c }) => `<details class="r3" data-s="${s.id}"${openTabs.has(s.id) ? " open" : ""}><summary><span>${esc(s.title)}</span>${bar(c, keys.length)}<span class="num">${c.anim}<i>·</i>${c.shown}<i>·</i>${c.ok}<i>·</i>${c.none}</span></summary>
+    <div class="cov">${tabs.map(({ s, keys, c }) => `<details class="r3" data-s="${s.id}"><summary><span>${esc(s.title)}</span>${bar(c, keys.length)}<span class="num">${c.anim}<i>·</i>${c.shown}<i>·</i>${c.ok}<i>·</i>${c.none}</span></summary>
       <div class="covmiss">${c.none || c.ok ? keys.filter(k => /none|ok/.test(kindOf(k))).map(k => `<div>${esc(shownTitle(k))}${kindOf(k) === "ok" ? " <i>(approved)</i>" : ""}</div>`).join("") : "Every setting here has a preview."}</div></details>`).join("")}</div>
     <div class="covhelp">Numbers per tab: animated · shown · approved without preview · no preview. ${miscN ? `Miscellaneous holds ${miscN} more with no tab of their own.` : ""}</div>
-    <p style="margin-top:12px;font-size:12px">Source: <span style="font-family:var(--mono)">${esc(CAT.source)}</span></p>`;
+    <p style="margin-top:12px;font-size:12px">Source: <span style="font-family:var(--mono)">${esc(CAT.source)}</span></p>`);
+  openTabs.forEach(s => { $("covCard").querySelector(`details[data-s="${s}"]`)?.setAttribute("open", ""); });
   const ch = changedOnly(); const n = Object.keys(ch).length;
-  $("chgCard").innerHTML = `<h2>Changed settings</h2><p>${n ? `${n} setting${n > 1 ? "s" : ""} differ from Morphe's defaults. Saved in this browser only.` : "All settings are at Morphe's defaults."}</p>
+  card("chgCard", `<h2>Changed settings</h2><p>${n ? `${n} setting${n > 1 ? "s" : ""} differ from Morphe's defaults. Saved in this browser only.` : "All settings are at Morphe's defaults."}</p>
     ${n ? `<pre class="json" id="json">${esc(JSON.stringify(ch, null, 1))}</pre>` : ""}
-    <div class="btnrow">${n ? `<button class="btn" id="copyJson">Copy as JSON</button><button class="btn danger" id="resetAll">Reset all</button>` : ""}</div>`;
+    <div class="btnrow">${n ? `<button class="btn" id="copyJson">Copy as JSON</button><button class="btn danger" id="resetAll">Reset all</button>` : ""}</div>`);
   const cp = $("copyJson");
-  if (cp) cp.onclick = () => { const txt = JSON.stringify(ch, null, 1); (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => snack("Copied changed settings"), () => selectPre()); };
+  if (cp) cp.onclick = () => { const txt = JSON.stringify(changedOnly(), null, 1); (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => snack("Copied changed settings"), () => selectPre()); };
   const rs = $("resetAll");
   if (rs) rs.onclick = () => { const before = { ...state }; setPrefs(defaults); commit(); snack("Reset all settings to defaults", () => { setPrefs(before); commit(); }); };
 }
 function selectPre() { const pre = $("json"); if (!pre) return; const r = document.createRange(); r.selectNodeContents(pre); const s = getSelection(); s.removeAllRanges(); s.addRange(r); snack("Press Ctrl+C to copy"); }
 
 // (a screen drawn ahead goes in first: the bar's own layout would lay out the old screen once more)
-function renderAll() { const there = readyTake(); renderBar(); if (!there) { renderStage(); renderList(); } renderInspector(); applyLayout(); store.save(); }
+function renderAll() { finishCards(); const there = readyTake(); renderBar(); if (!there) { renderStage(); renderList(); } renderInspector(); applyLayout(); store.save(); }
 // sel: the setting about to be selected, when the preview draws from it: drawn for it straight away, so select() need not
 // draw the preview a second time in the same tap (afterChange)
-function commit(sel) {
+function commit(sel) { commitPreview(sel); commitList(); }
+// (its two halves: a tap that moves a glass draws them in two frames, select.js afterChange)
+function commitPreview(sel) {
   ext.drawBehind = null; applyAppColors(); renderBar();
   const was = selected; if (typeof sel === "string") setSelected(sel);
-  try { renderStage(); } finally { setSelected(was); }
-  renderList(); renderInspector(); store.save(); }
+  try { renderStage(); } finally { setSelected(was); } }
+function commitList() { renderList(); renderInspector(); store.save(); }
 // Morphe's answer after a change (the availability of every row, app-post.js morpheAvailability) redraws the list and
 // the bar, and the preview only when its own picture changes: drawn again over a running animation, the animation
 // started over half way, which on the phone flashed Left swipe gesture's overlay and cut its bar short
@@ -317,27 +332,41 @@ export {
   backToResults,
   commit,
   commitAnswer,
+  commitList,
+  commitPreview,
   forgetResults,
+  fromResults,
   openResult,
+  query,
   renderAll,
   renderInspector,
   renderSearch,
   resultsBack,
+  searchAll,
+  searchFromMenu,
   searchable,
   searching,
   setFromResults,
   setQuery,
   setSearch,
+  setSearchAll,
+  setSearchFromMenu,
 };
 expose({
+  INSPECTOR_MS: () => INSPECTOR_MS,
   NO_SPACES: () => NO_SPACES,
   SEARCH_LITTLE: () => SEARCH_LITTLE,
   SEARCH_SAME: () => SEARCH_SAME,
   backToResults: () => backToResults,
+  card: () => card,
   commit: () => commit,
   commitAnswer: () => commitAnswer,
+  commitList: () => commitList,
+  commitPreview: () => commitPreview,
+  drawInspector: () => drawInspector,
   forgetResults: () => forgetResults,
   fromResults: () => fromResults,
+  inspectorT: () => inspectorT,
   meetMemo: () => meetMemo,
   openResult: () => openResult,
   query: () => query,
@@ -364,11 +393,14 @@ expose({
   setFromResults: () => setFromResults,
   setQuery: () => setQuery,
   setSearch: () => setSearch,
+  setSearchAll: () => setSearchAll,
+  setSearchFromMenu: () => setSearchFromMenu,
   stageDiffers: () => stageDiffers,
   stemMemo: () => stemMemo,
 }, {
   commit: v => (commit = v),
   fromResults: v => (fromResults = v),
+  inspectorT: v => (inspectorT = v),
   query: v => (query = v),
   searchAll: v => (searchAll = v),
   searchFocus: v => (searchFocus = v),

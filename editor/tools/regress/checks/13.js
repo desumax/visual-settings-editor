@@ -29,16 +29,19 @@ module.exports = [
     ok(r[1] > r[0] + 100 && r[2] >= r[1], `the preview opens and the switch stays below it (its edge before, after, the switch): ${r}`);
   }),
   on("scrub-thumbnails-to-preview-left-the-new-tab", "Dec 12 16:56 (Max): \"Scrub thumbnails to preview\" approved, move to correct section.", "index.html", WEB, async p => {
-    const r = await p.evaluate(async () => { const k = "morphe_feed_thumbnail_scrub"; quickSection(NEW_TAB); await __rt.wait(600); const inNew = !!document.querySelector(`[data-row="${k}"]`);
+    const r = await p.evaluate(async () => { const k = "morphe_feed_thumbnail_scrub_mode"; /* (Morphe 2.9 made one list of the switch and Scrubbing opens video) */ quickSection(NEW_TAB); await __rt.wait(600); const inNew = !!document.querySelector(`[data-row^="morphe_feed_thumbnail_scrub"]`);
       goToSetting(k); await __rt.wait(1200); const row = document.querySelector(`[data-row="${k}"]`); return [inNew, section, !!row, !!(row && row.querySelector(".tag.new"))]; });
     ok(!r[0] && r[1] === "feed" && r[2] && !r[3], `in Feed, no New tag, not in the New tab (in New, its tab, shown, tagged): ${r}`);
   }),
   on("thumbnail-scrub-shows-many-pictures-and-a-smaller-hand", "Dec 12 16:40 (Max): \"Scrub thumbnails to preview\" include multiple image changes instead of just 2 as the finger swipes; finger icon 20% smaller.", "index.html", WEB, async p => {
-    const r = await p.evaluate(async () => { await __rt.show("morphe_feed_thumbnail_scrub"); const pics = new Set(), t0 = performance.now(); let hand = 0, last = "", open = null;
+    // (a list since Morphe 2.9: Preview, and open the video plays the whole story; Preview only scrubs as far and opens nothing)
+    const play = v => p.evaluate(async v => { const k = "morphe_feed_thumbnail_scrub_mode"; setPref(k, v); commit(); await __rt.show(k); const pics = new Set(), t0 = performance.now(); let hand = 0, last = "", open = null;
       while (performance.now() - t0 < 9000 * scStretch && !open) { await __rt.wait(16); const so = [...document.querySelectorAll("#canvas .dev .so7")].at(-1);
         if (so && +getComputedStyle(so).opacity > .5) { last = so.querySelector(".sf7").style.backgroundImage; pics.add(last); const d = so.closest(".dev"); hand = parseFloat(getComputedStyle(d.querySelector(".finger")).getPropertyValue("--fz")) / Math.min(40, Math.min(d.offsetWidth, d.offsetHeight) * .3); }
         else if (pics.size) open = document.querySelector("#canvas .dev .plv7"); }
-      return [pics.size, +hand.toFixed(2), !!open && open.style.backgroundImage === last]; });
+      return [pics.size, +hand.toFixed(2), !!open && open.style.backgroundImage === last, !!open]; }, v);
+    const r = await play("PREVIEW_AND_OPEN"), only = await play("PREVIEW");
     ok(r[0] >= 6, `at least six pictures pass under the finger: ${r}`); ok(Math.abs(r[1] - .8) < .03, `the hand is 20% smaller: ${r}`); ok(r[2], `the video opens on the picture let go at: ${r}`);
+    ok(only[0] >= 6 && Math.abs(only[1] - .8) < .03 && !only[3], `Preview only: as many pictures, the same hand, and no video opens: ${only}`);
   }),
 ];

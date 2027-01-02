@@ -178,6 +178,7 @@ module.exports = [{
       ok(await p.evaluate(() => testSwitch().getAttribute("aria-checked")) !== initial, "tap lost");
       for (let i = 0; i < 4; i++) {
         await p.touchscreen.tap(...xy);
+        await p.waitForFunction(() => !cardsWaiting()); // (the cards come two frames after a glass's pick, Jan 2)
         const value = await p.evaluate(() => testSwitch().getAttribute("aria-checked"));
         ok((value === initial) === (i % 2 === 0), "lost or duplicate tap " + i);
         await p.waitForTimeout(65);

@@ -1,15 +1,16 @@
 "use strict";
 // Stories: the lists Morphe 2.9 made of older switches (core.js MERGED).
-import "./playback-more.js"; // runs first: the files keep their old order (tools/esm/convert.js)
+import "./new-watch.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
 import { ART, AV, V } from "../core.js";
 import { PARTS } from "../parts.js";
 import { AMB_ART } from "../scenes/ambient.js";
-import { KEEP, SCN, SCN_HOLD, at, device, pairPill, part7, scStretch, scen, tapF } from "./kit.js";
+import { KEEP, SCN, SCN_HOLD, STORY_OF, at, device, live7, pairPill, part7, scStretch, scen, tapF } from "./kit.js";
 import { turnTo } from "./fullscreen.js";
-import { LIVE_GLIDE_EASE, LIVE_GLIDE_MS, liveGlide, scLive } from "./section-order.js";
+import { LIVE_GLIDE_EASE, LIVE_GLIDE_MS, liveGlide } from "./section-order.js";
 import { pageRows, sheet7 } from "../demos/more.js";
 import { fingerOn, ico7, markGone, pb7, row7, tgt7, top7 } from "./kit-more.js";
+import { queueStory, scrubStory } from "./feed.js";
 import { ambPage } from "./screens-series.js";
 import { watch7 } from "./playback.js";
 
@@ -17,6 +18,7 @@ import { watch7 } from "./playback.js";
 // phone shows a video. Each choice plays the story of the switch it was.
 scen("look", "hide_status_bar_mode", (box, v, other) => SCN["morphe_hide_status_bar" + ([v, other].includes("TABLETOP") ? "_tabletop" : "")](box, v !== "NEVER"));
 SCN_HOLD.morphe_hide_status_bar_mode = 4400;
+STORY_OF.morphe_hide_status_bar_mode = (a, b) => ([a, b].includes("TABLETOP") ? "hide_status_bar_tabletop" : "hide_status_bar");
 
 // Subscribed channels bar (LayoutComponentsFilter): the row of channels at the top of Subscriptions, whole or without names
 scen("feed", "subscribed_channels_bar", (box, v, other) => {
@@ -31,10 +33,10 @@ scen("feed", "subscribed_channels_bar", (box, v, other) => {
 // Disable Ambient mode (AmbientModePatch): Always turns the glow around the player off on the video page too, In
 // fullscreen only the light in the bars beside a fullscreen video
 SCN_HOLD.morphe_disable_ambient_mode_where = 3800;
-scen("ambient", "disable_ambient_mode_where", (box, v) => {
+scen("ambient", "disable_ambient_mode_where", (box, v, other) => {
   box.innerHTML = device("port", ambPage(false));
   const dev = box.querySelector(".dev"), fade = "linear-gradient(90deg,rgba(0,0,0,.35),#000 10%,#000 90%,rgba(0,0,0,.35))";
-  at(700, () => { if (v === "ALWAYS") dev.querySelector(".amg7").style.opacity = 0; });
+  if ([v, other].includes("ALWAYS")) at(700, () => { if (v === "ALWAYS") dev.querySelector(".amg7").style.opacity = 0; }); // (no step where neither phone changes: it was 2 s of nothing)
   at(1900, () => turnTo(dev, "land", `<div style="position:absolute;inset:0;background:#000"></div>`
     + (v === "NEVER" ? `<div class="am7" style="position:absolute;inset:0;background:linear-gradient(180deg,#ff8a3d 0%,#e2456f 45%,#3b2a7a 100%);filter:blur(2px) saturate(1.3);opacity:.8;-webkit-mask-image:${fade};mask-image:${fade}"></div>` : "")
     + `<div class="fsv7" style="position:absolute;top:0;bottom:0;left:10%;right:10%;background:${AMB_ART}"></div>`));
@@ -88,11 +90,11 @@ for (const [key, dir] of [[REWIND7, -1], [FORWARD7, 1]]) {
   SCN_HOLD[key] = 2900;
   scen("miniplayer", key.slice(7), (box, v) => {
     const n = Math.max(0, Number(v) || 0), from = dir > 0 ? 20 : 80, to = Math.max(0, Math.min(100, from + dir * n)), g = liveGlide(key, to);
-    box.innerHTML = mediaNote7("SEEK", dir < 0 ? n : V(REWIND7), dir > 0 ? n : V(FORWARD7), scLive ? to : from);
+    box.innerHTML = mediaNote7("SEEK", dir < 0 ? n : V(REWIND7), dir > 0 ? n : V(FORWARD7), live7() ? to : from);
     const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), bar = dev.querySelector(".nsk7");
     // (the stretch the press skips)
-    bar.insertAdjacentHTML("afterend", `<i class="nsp7" style="position:absolute;top:0;height:2px;left:${Math.min(from, to)}%;width:${Math.abs(to - from)}%;background:#3ea6ff;opacity:${scLive ? 1 : 0}"></i>`);
-    if (scLive) { if (g) bar.animate([{ width: g[0] + "%" }, { width: to + "%" }], { duration: LIVE_GLIDE_MS, easing: LIVE_GLIDE_EASE }); return ""; }
+    bar.insertAdjacentHTML("afterend", `<i class="nsp7" style="position:absolute;top:0;height:2px;left:${Math.min(from, to)}%;width:${Math.abs(to - from)}%;background:#3ea6ff;opacity:${live7() ? 1 : 0}"></i>`);
+    if (live7()) { if (g) bar.animate([{ width: g[0] + "%" }, { width: to + "%" }], { duration: LIVE_GLIDE_MS, easing: LIVE_GLIDE_EASE }); return ""; }
     at(0, KEEP);
     at(900, () => fingerOn(dev, f, dev.querySelector(dir > 0 ? ".next8" : ".prev8").firstElementChild));
     at(1250, () => tapF(f));
@@ -100,6 +102,25 @@ for (const [key, dir] of [[REWIND7, -1], [FORWARD7, 1]]) {
     return "";
   });
 }
+
+// ---------- 2.9.0-dev.7: each choice plays the story of the switch it was (STORY_OF, kit.js: a new list of this kind names
+// the switch here too, or its phones lose that story's crop, pills and hand)
+// Show queue button on thumbnails (FeedVideoActionsPatch.QueueButtonMode): no button, or which of its two actions a tap does
+SCN_HOLD.morphe_native_queue_thumbnail = 3600;
+scen("feed", "native_queue_thumbnail", (box, v) => queueStory(box, v === "PLAY_NEXT", v !== "OFF"));
+STORY_OF.morphe_native_queue_thumbnail = () => "native_queue_thumbnail_swap_actions";
+// Scrub thumbnails to preview (FeedThumbnailScrubPatch.ScrubMode)
+SCN_HOLD.morphe_feed_thumbnail_scrub_mode = 5200;
+scen("feed", "feed_thumbnail_scrub_mode", (box, v) => scrubStory(box, v !== "OFF", v === "PREVIEW_AND_OPEN", v === "PREVIEW_AND_OPEN"));
+STORY_OF.morphe_feed_thumbnail_scrub_mode = () => "feed_thumbnail_scrub";
+// Text of community shelf posts (CommunityShelfPostsPatch.PostTextMode)
+SCN_HOLD.morphe_feed_post_text = 4000;
+scen("feed", "feed_post_text", (box, v) => (v === "FULL" ? SCN.morphe_show_full_feed_post_text(box, true) : SCN.morphe_expand_feed_post_text(box, v === "EXPAND")));
+STORY_OF.morphe_feed_post_text = () => "expand_feed_post_text";
+// Show timed comments (NiconicoCommentsController.TimedCommentsMode): on a video without a chat, or on a chat replay too
+scen("danmaku", "niconico_comments_timed", (box, v, other) => ([v, other].includes("WITHOUT_CHAT_AND_REPLAY")
+  ? SCN.morphe_niconico_comments_timed_comments_with_replay(box, v === "WITHOUT_CHAT_AND_REPLAY") : SCN.morphe_niconico_comments_timed_comments(box, v !== "OFF")));
+STORY_OF.morphe_niconico_comments_timed = (a, b) => "niconico_comments_timed_comments" + ([a, b].includes("WITHOUT_CHAT_AND_REPLAY") ? "_with_replay" : "");
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 expose({ FORWARD7: () => FORWARD7, REWIND7: () => REWIND7, mediaNote7: () => mediaNote7 });

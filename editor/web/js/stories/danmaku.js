@@ -4,9 +4,23 @@ import "./members.js"; // runs first: the files keep their old order (tools/esm/
 import { expose } from "../env.js";
 import { ART, V, slid } from "../core.js";
 import { PARTS } from "../parts.js";
-import { MOVE_MS, SCN_HOLD, at, device, later, part7, playerArea, scSide, scen } from "./kit.js";
+import {
+  CROP7,
+  CROP_CUT_OF,
+  MOVE_MS,
+  SCN_HOLD,
+  at,
+  device,
+  filmNow,
+  later,
+  live7,
+  part7,
+  playerArea,
+  scSide,
+  scen,
+} from "./kit.js";
 import { turn } from "./fullscreen.js";
-import { DUO_OTHER, DUO_UNIT, scLive } from "./section-order.js";
+import { DUO_OTHER, DUO_UNIT } from "./section-order.js";
 import { cmt7, pageRows, toast7 } from "../demos/more.js";
 import { acts7, feed7, ico7, row7 } from "./kit-more.js";
 
@@ -49,14 +63,14 @@ function nico7(area, text, lane, o = {}) {
 // are now (at the new size, pace and area) and only starts the ones still to come. each(e, text, i) dresses one.
 const nicoFlows = {};
 function nicoFlow(dev, list, key, { from = 60, gap = 300, lanes = 3 } = {}, each) {
-  const id = key + "|" + (scSide ? scSide.i : 0), now = performance.now();
-  if (!scLive || !nicoFlows[id]) nicoFlows[id] = { t0: now + from };
+  const id = key + "|" + (scSide ? scSide.i : 0), now = filmNow();
+  if (!live7() || !nicoFlows[id]) nicoFlows[id] = { t0: now + from };
   const t0 = nicoFlows[id].t0, area = () => dev.querySelector(".na7"), fly = Number(area()?.dataset.ms) || 2400, period = list.length * gap + fly;
   list.forEach((t, i) => {
     // the stream goes round while the slider is used: a comment whose flight is over comes again on its next round,
     // so a wheel taken again later still has comments flying (once they had all gone, the next turn of
     // the wheel had nothing to change)
-    let start = t0 + i * gap; if (scLive && now - start >= fly) start += Math.ceil((now - start - fly) / period) * period;
+    let start = t0 + i * gap; if (live7() && now - start >= fly) start += Math.ceil((now - start - fly) / period) * period;
     const wait = start - now, go = elapsed => { const a = area(); if (!a) return; const ms = Number(a.dataset.ms) || 2400; if (elapsed >= ms) return; const e = nico7(a, t, i % lanes, { elapsed }); if (e && each) each(e, t, i, elapsed); };
     if (wait > 0) later(() => go(0), wait); else go(-wait);
   });
@@ -110,7 +124,7 @@ scen("danmaku", "niconico_comments_max_length", (box, v) => {
     e.style.textDecoration = "line-through"; e.style.color = "#ff6b6b";
     if (el > 750) e.remove(); else e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, delay: Math.max(0, 250 - el), fill: "forwards" });
   });
-  if (!scLive) at(1500, () => toast7(dev, none ? "Every comment flies" : `1 comment over ${max} characters hidden`, "72%"));
+  if (!live7()) at(1500, () => toast7(dev, none ? "Every comment flies" : `1 comment over ${max} characters hidden`, "72%"));
   else toast7(dev, none ? "Every comment flies" : `1 comment over ${max} characters hidden`, "72%");
   return none ? "Comments of any length fly" : `Comments over ${max} characters are hidden`;
 });
@@ -158,31 +172,35 @@ for (const [k, other, unit] of [["portrait_font_size", 12, " sp"], ["portrait_tr
     return "";
   });
 }
-// YouTubeChatSource: on a video without a chat, top comments with a time in them (1:23) fly at that time. Several
-// timed comments, each flying as the clock reaches its time (the review, Dec 2: one comment flying was hardly
-// different from the Off side)
-const TIMED7 = [[21, "the roof goes on"], [22, "so cosy"], [23, "the stove is lit!"]];
-scen("danmaku", "niconico_comments_timed_comments", (box, on) => {
-  box.innerHTML = device("port", playerArea(3, naLayer(nicoCfg(true)) + `<b class="tc7" style="position:absolute;left:4px;bottom:3px;font-size:5.5px;text-shadow:0 0 2px #000">1:20</b>`));
-  const dev = box.querySelector(".dev"), below = dev.querySelector(".dv-below");
-  below.style.cssText = "font-size:6px;gap:3px;padding:5px"; below.innerHTML = part7(PARTS.watch.comments, `<div style="display:grid;gap:3px"><b style="font-size:6.5px">Comments</b>${TIMED7.map(([s, t], i) => cmt7([2, 5, 3][i], `<span style="color:#3ea6ff">1:${s}</span> ${t}`)).join("")}</div>`, false, true);
-  TIMED7.forEach(([s, t], i) => at(450 + i * 450, () => {
-    const c = dev.querySelector(".tc7"); if (c) c.textContent = "1:" + s;
-    if (on) nico7(dev.querySelector(".na7"), t, i % 3, { k: .85 });
+// Comments with a time in them (YouTubeChatSource.showsTimedComments, TimedComments): each flies as the video reaches its time,
+// without the time in front of it, and its comment under the video lights up with it, so it is clear where the words come
+// from. On a video without a chat nothing else flies; on the replay of a live stream the chat's own words fly too, and the
+// comments from below are blue, as their times are. The words are large enough to read (Max, Dec 31: "animations are broken":
+// they were a few pixels high, and the replay's two phones looked the same).
+const TIMED7 = [[21, "the roof!"], [22, "so cosy"], [23, "stove is lit"]];
+function timedStory(box, on, replay) {
+  box.innerHTML = device("port", playerArea(3, naLayer(nicoCfg(true)) + `<b class="tc7" style="position:absolute;left:4px;bottom:3px;font-size:6.5px;text-shadow:0 0 2px #000">1:20</b>`));
+  const dev = box.querySelector(".dev"), below = dev.querySelector(".dv-below"), area = () => dev.querySelector(".na7"), k = 1.4, clock = t => { const c = dev.querySelector(".tc7"); if (c) c.textContent = t; };
+  below.style.cssText = "font-size:6.5px;gap:3px;padding:5px";
+  below.innerHTML = (replay ? `<div style="display:flex;gap:3px;align-items:center;padding:3px 4px;border-radius:4px;background:#272727;white-space:nowrap">${ico7("comment", 7)}<b>Live chat replay</b></div>` : "")
+    + part7(PARTS.watch.comments, `<div style="display:grid;gap:1px"><b style="font-size:6.5px">Comments</b>${TIMED7.map(([s, t], i) => cmt7([2, 5, 3][i], `<span style="color:#3ea6ff">1:${s}</span> ${t}`)).join("")}</div>`, false, true);
+  const rows = dev.querySelectorAll(".cm7");
+  if (replay) ["8888888", "wow", "lol", "8888"].forEach((t, i) => at(250 + i * 700, () => nico7(area(), t, 0, { k }))); // (the top line is the chat's, so no words cross)
+  // one row is lit at a time, from its second to the next (an at() inside a running step counts from that step: the rows stayed
+  // lit long after their second, two at once, Dec 31)
+  const lit = i => rows.forEach((r, j) => { r.style.background = on && j === i ? "rgba(62,166,255,.28)" : ""; });
+  TIMED7.forEach(([s, t], i) => at(500 + i * 600, () => {
+    clock("1:" + s); lit(i); if (!on) return;
+    nico7(area(), t, i + 1, { k, css: replay ? "color:#9fd3ff" : "" });
   }));
-  at(1800, () => { const c = dev.querySelector(".tc7"); if (c) c.textContent = "1:24"; });
-  if (!on) at(1350, () => toast7(dev, "Nothing flies", "22%"));
+  at(2300, () => { clock("1:24"); lit(-1); });
+  if (!on && !replay) at(1500, () => toast7(dev, "Nothing flies", "12%"));
   return ""; // no sentences under a redrawn animation (permanent)
-});
-// YouTubeChatSource: on replays of live streams and Premieres, the timed comments are added to the chat replay
-scen("danmaku", "niconico_comments_timed_comments_with_replay", (box, on) => {
-  box.innerHTML = device("land", `<div style="position:absolute;inset:0;background:${ART[3]}"></div>${badge7n("Chat replay", "rgba(10,10,10,.92)")}${naLayer()}`);
-  const dev = box.querySelector(".dev");
-  nicoRun(dev, ["8888888", "cosy", "lol", "wow"], { gap: 420 });
-  if (on) at(620, () => nico7(dev.querySelector(".na7"), "1:23 the stove is lit!", 2, { css: "color:#9fd3ff" }));
-  at(1400, () => toast7(dev, on ? "Chat replay + timed comments" : "Chat replay only", "72%"));
-  return on ? "The chat replay and timed comments fly together" : "Only the chat replay flies (stock)";
-});
+}
+for (const [k, replay] of [["niconico_comments_timed_comments", false], ["niconico_comments_timed_comments_with_replay", true]]) {
+  SCN_HOLD["morphe_" + k] = 3800; CROP7["morphe_" + k] = "top"; CROP_CUT_OF["morphe_" + k] = replay ? 8 : 24;
+  scen("danmaku", k, (box, on) => timedStory(box, on, replay));
+}
 
 // The like and dislike pill under a video in the stories. Its labels get room to spare on both sides of the
 // divider: tiny text in the scaled phone is measured at its small size but drawn larger, and on some phones
@@ -205,4 +223,5 @@ expose({
   nicoFlow: () => nicoFlow,
   nicoFlows: () => nicoFlows,
   nicoRun: () => nicoRun,
+  timedStory: () => timedStory,
 });

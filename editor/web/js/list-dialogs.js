@@ -21,11 +21,11 @@ import {
   store,
   tapFeel,
 } from "./core.js";
-import { LAYOUT_KEY, ORDER_KEYS, defaultOrderList, orderList, orderValue } from "./btnorder.js";
+import { LAYOUT_KEY, ORDER_KEYS, defaultOrderList, orderIco, orderList, orderValue } from "./btnorder.js";
 import { SCN } from "./stories/kit.js";
 import { DEMOS, LIVE_HUD } from "./demos/gestures.js";
 import { renderBar } from "./list.js";
-import { sameVal } from "./list-controls.js";
+import { pickHas, sameVal } from "./list-controls.js";
 import { pickedFiles, renderList } from "./list-render.js";
 import { optGlide, optSnap, toggleGlide } from "./list-glide.js";
 import { commit } from "./list-search.js";
@@ -40,7 +40,20 @@ import { colorLive, liveDrop } from "./press.js";
 // Rows that are a button in Morphe (it runs something instead of storing a value) get a button here too.
 // In the app a tap runs Morphe's own row (app-post.js, MorpheApp.action), so its dialog opens exactly as
 // in the regular settings; the web preview shows the same dialog with Morphe's texts.
+// Reset channel caption choices and Reset channel bilingual choices (CaptionChannelMemoryResetPreference): Morphe asks
+// whose saved choices to forget. The row had no button and a press did nothing here (Max, Dec 31: "check this works
+// correctly"). Morphe leaves "Current channel" out when that channel has no saved choice; the preview shows every choice.
+// saysWhy: with nothing saved Morphe locks the row and its summary says so, so no lock line is added (list-needs.js).
+const forgetRow = (what, message, one, all) => ({ btn: "Reset", icon: "reset", saysWhy: true, run: () => {
+  openDialog(`<div class="di">${I("reset")}</div><h2 id="dlgTitle">Reset channel ${what} choices</h2><p>${message}</p>
+    <div class="acts"><button class="dbtn primary" id="dAll">All channels</button><button class="dbtn tonal" id="dCur">Current channel</button><button class="dbtn tonal" id="dBack">Cancel</button></div>`);
+  $("dAll").onclick = () => { closeDialog(); snack(all); };
+  $("dCur").onclick = () => { closeDialog(); snack(one); };
+  $("dBack").onclick = closeDialog;
+} });
 const ACTION_ROWS = {
+  morphe_caption_channel_memory_reset: forgetRow("caption", "Forget the saved caption choice for the current channel so it follows automatic settings again, or forget choices for all channels?", "Current channel caption choice cleared", "Channel caption choices cleared"),
+  morphe_bilingual_caption_channel_memory_reset: forgetRow("bilingual", "Forget the saved bilingual caption choice for the current channel so it follows the default switch again, or forget choices for all channels?", "Current channel bilingual choice cleared", "Channel bilingual choices cleared"),
   morphe_loop_count_clear: { btn: "Clear", icon: "reset", ask: "Clear saved loop counts?", msg: "The videos of your playlists forget their loop count, and Loop video no longer turns on when a playlist plays them", ok: "Clear", done: "Saved loop counts cleared" },
   morphe_pref_import_export: { btn: "Open", icon: "copy", own: true, run: () => importExportDialog() },
   // Settings menu filter (SettingsMenuFilterPickerPreference): the editor's own dialog, in the app too (own)
@@ -209,7 +222,7 @@ function pickModel(k) {
   const langs = pk.choices.filter(c => c.lang).map(c => ({ value: c.value, label: langName(c.value) })).sort((a, b) => a.label.localeCompare(b.label, "en"));
   const raw = pickVal(key, key === k ? defaults[k] : pk.saveDefault);
   const picked = pk.single ? [String(raw ?? "")] : String(raw ?? "").split(pk.join || ",").map(x => x.trim()).filter(Boolean);
-  return { ...pk, title: shownTitle(k), choices: [...pk.choices.filter(c => !c.lang), ...langs], picked,
+  return { ...pk, title: shownTitle(k), choices: [...pk.choices.filter(c => !c.lang && pickHas(k, c.value)), ...langs], picked,
     extras: (pk.extras || []).map(e => ({ label: e.label, checked: !!pickVal(e.key, e.default) })) };
 }
 function pickSummary(k) {
@@ -332,7 +345,7 @@ function menuFilterDialog() {
 // back to YouTube's order. The bar in the preview is drawn in the saved order (btnorder.js inOrder).
 function orderDialog(k) {
   // (Button positions: the bottom row's heading is a row of the list too, so a button dragged past it changes rows)
-  const row = b => b.line ? `<div class="ordrow ordhead" data-id="${esc(b.id)}">${esc(b.label)}</div>` : `<div class="ordrow${b.shown ? "" : " dim"}" data-id="${esc(b.id)}"><span class="ordl">${b.icon ? I(b.icon) : ""}<span>${esc(b.label)}</span></span><span class="ordh" role="button" aria-label="Drag ${esc(b.label)}">${I("dragh")}</span></div>`;
+  const row = b => b.line ? `<div class="ordrow ordhead" data-id="${esc(b.id)}">${esc(b.label)}</div>` : `<div class="ordrow${b.shown ? "" : " dim"}" data-id="${esc(b.id)}"><span class="ordl">${orderIco(b)}<span>${esc(b.label)}</span></span><span class="ordh" role="button" aria-label="Drag ${esc(b.label)}">${I("dragh")}</span></div>`;
   openDialog(`<h2 id="dlgTitle">${esc(shownTitle(k))}</h2>${k === LAYOUT_KEY ? `<div class="ordrow ordhead">Top of the player</div>` : ""}<div class="ordlist" id="ordList">${orderList(k).map(row).join("")}</div>
     <div class="acts"><button class="dbtn primary" id="odOk">OK</button><button class="dbtn tonal" id="dBack">Cancel</button><button class="dbtn text neg" id="odReset">Reset</button></div>`, { low: drawsPicture(k) }); // (Reset in red, as in the other dialogs)
   // (Button positions: the default layout is saved as the default value, as Morphe's own save does, so a later default order applies)
@@ -613,6 +626,7 @@ expose({
   dragSort: () => dragSort,
   drawsPicture: () => drawsPicture,
   exportText: () => exportText,
+  forgetRow: () => forgetRow,
   hex2: () => hex2,
   hsv2rgb: () => hsv2rgb,
   ieFull: () => ieFull,

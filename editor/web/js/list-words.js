@@ -43,8 +43,8 @@ function hugWidth(c) { if (hugsNarrow(c)) c.style.width = "fit-content"; }
 // a description as drawn: escaped, with Morphe's bold and italic parts kept (its HTML descriptions, boot.js)
 // A list of short bullets ("• A" lines, six or more) is drawn in two columns (Horizontal shelves: "they
 // should be all listed. perhaps in two column bullet points? for better readability and compactness")
-const sumHtml = t => { const h = s => esc(s).replace(/&lt;(\/?)(b|i)&gt;/g, "<$1$2>"), L = String(t).split("\n"), i = L.findIndex(x => /^• /.test(x)), B = i < 0 ? [] : L.slice(i);
-  return B.length >= 6 && B.every(x => /^• .{1,32}$/.test(x)) ? `${i ? h(L.slice(0, i).join("\n")) : ""}<ul class="cols2">${B.map((x, n) => `<li data-i="${n}">${h(x.slice(2))}</li>`).join("")}</ul>` : h(t); };
+const sumHtml = t => { const h = s => esc(s).replace(/&lt;(\/?)(b|i)&gt;/g, "<$1$2>"), L = String(t).split("\n"), i = L.findIndex(x => /^• /.test(x)), n = L.findIndex((x, j) => j > i && !/^• /.test(x)), B = i < 0 ? [] : L.slice(i, n < 0 ? L.length : n), end = n < 0 || i < 0 ? "" : h(L.slice(n).join("\n")); // (words after the list stay under it)
+  return B.length >= 6 && B.every(x => /^• .{1,32}$/.test(x)) ? `${i ? h(L.slice(0, i).join("\n")) : ""}<ul class="cols2">${B.map((x, n) => `<li data-i="${n}">${h(x.slice(2))}</li>`).join("")}</ul>${end}` : h(t); };
 // Descriptions Morphe writes in code, not in the settings list (empty in the catalogue): worked out from the settings
 // as Morphe does. Spoofing side effects: SpoofVideoStreamsSideEffectsPreference.updateUI, one bullet per side effect
 // of the chosen client (its text was empty). WebView is taken as up to date, as on a normal phone.
@@ -117,8 +117,8 @@ const PLAIN_WORDS = [[/\bhorizontally\b/gi, "sideways"], [/\bvertically\b/gi, "u
 // sentences being connected makes it seem it's a continuation of the toggle function, when it's more of a warning")
 const warnApart = t => t.replace(/,\s*which (may|might|can|could) /i, (m, v) => `. ${capFirst(v.toLowerCase())} `);
 const plainWords = t => PLAIN_WORDS.reduce((s, [re, w]) => s.replace(re, m => m[0] === m[0].toUpperCase() ? capFirst(w) : w), t);
-const listBullets = t => { const m = /^(.*?)\s+such as\s+(.+?)\.?$/i.exec(t); if (!m) return t; const items = m[2].split(/,\s*(?:and\s+)?|\s+and\s+/).map(x => x.trim()).filter(Boolean);
-  return items.length >= 6 && items.every(x => x.length <= 32) ? `${m[1]}:\n${items.map(x => "• " + x).join("\n")}` : t; };
+const listBullets = t => { const m = /^(.*?)\s+such as\s+([^.]+?)(?:\.\s+([A-Z].*?))?\.?$/i.exec(t); if (!m) return t; const items = m[2].split(/,\s*(?:and\s+)?|\s+and\s+/).map(x => x.trim()).filter(Boolean);
+  return items.length >= 6 && items.every(x => x.length <= 32) ? `${m[1]}:\n${items.map(x => "• " + x).join("\n")}${m[3] ? "\n" + m[3] : ""}` : t; }; // (a sentence after the list stays under it)
 // the list's lead drops when it only repeats the card's title ("Horizontal shelves:" under "Horizontal shelves")
 const dropTitleLead = (k, t) => { const L = t.split("\n"); return L.length > 1 && /^• /.test(L[1]) && L[0].replace(/:$/, "").toLowerCase() === String(shownTitle(k)).toLowerCase() ? L.slice(1).join("\n") : t; };
 // A setting that works only with one of YouTube's own settings ("This setting only works if autoplay is turned off.

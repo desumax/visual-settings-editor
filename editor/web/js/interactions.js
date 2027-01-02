@@ -2,7 +2,7 @@
 // Snackbar, proxies, flashes, scrolling the preview to an element, and the selection ring.
 import "./list-theme.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
-import { $, stageSel } from "./dom.js";
+import { $, pageK, pxRect, stageSel, toPx } from "./dom.js";
 import { cssNum } from "./motion.js";
 import { A, PREF, clock, ghosts, hintOk, newSince, selected, setSelected, state } from "./core.js";
 import { AWAY, SCN, moveEase } from "./stories/kit.js";
@@ -45,6 +45,7 @@ const NO_PREVIEW = new Set(["morphe_about", "morphe_vot_yandex_account", "morphe
   "morphe_unwatched_videos_about", "morphe_daily_video_limit_screen", "morphe_settings_ai_search_type",
   "morphe_music_playlists_select", "morphe_dearrow_anonymize", "morphe_microg_remote_auth", "morphe_microg_stream_spoofing", "morphe_auto_export", "morphe_debug_render_next", "morphe_disable_litho_thread_limit",
   "morphe_force_rendernext",
+  "morphe_caption_channel_memory_reset", "morphe_bilingual_caption_channel_memory_reset", "morphe_vot_yandex_source_language",
   "morphe_vot_yandex_voice", "morphe_vot_yandex_server", "morphe_vot_yandex_custom_server"]); // (another renderer for the same picture)
 function unsupported(k, v = state[k]) {
   const p = PREF[k];
@@ -113,7 +114,7 @@ function proxyEls(k) {
 // Selecting by tapping a card's control (a switch, a value pill) ends the running comparison too: it used
 // to set the selection before select() ran, so select() saw no change and the last setting's comparison
 // kept playing (it happened only when the new setting was picked through its control)
-function touchSel(k) { if (selected === k) return; stopScenario(); if (ghosts.has(selected)) unghost(selected); setSelected(k); highlight(k, false); renderInspector(); }
+function touchSel(k) { if (selected === k) return; stopScenario(!!SCN[k]); if (ghosts.has(selected)) unghost(selected); setSelected(k); highlight(k, false); renderInspector(); }
 // Descriptions show two lines; a longer one is cut (with a fade) and unfolds when its setting is
 // selected, folding back when another one is. Every card keeps the same size whatever its state.
 // An unfold starts two frames later, after the work that selected the card (a redraw, the preview,
@@ -229,7 +230,7 @@ function revealInStage(els) {
     scrollBoxes(el).forEach(([box, sx, sy]) => {
       // a small element inside a bigger card (a label on a thumbnail) centres the whole card,
       // so you see what it belongs to
-      const r = (sy ? frameFor(el, box) : el).getBoundingClientRect(), b = box.getBoundingClientRect();
+      const r = pxRect(sy ? frameFor(el, box) : el), b = pxRect(box);
       let dx = 0, dy = 0;
       if (sx && (r.left < b.left + 4 || r.right > b.right - 4)) dx = (r.left + r.width / 2) - (b.left + b.width / 2);
       if (sy && (r.top < b.top + 4 || r.bottom > b.bottom - 4)) dy = (r.top + Math.min(r.height, b.height) / 2) - (b.top + b.height / 2);
@@ -257,13 +258,13 @@ function paintedBox(el) {
   const shape = (q, st) => { const a = q.width * q.height; if (a > bestA) { bestA = a; best = { q, st }; } };
   const walk = n => {
     for (const c of n.childNodes) {
-      if (c.nodeType === 3) { if (c.textContent.trim()) { const rg = document.createRange(); rg.selectNodeContents(c); for (const q of rg.getClientRects()) add(q); } continue; }
+      if (c.nodeType === 3) { if (c.textContent.trim()) { const rg = document.createRange(); rg.selectNodeContents(c); for (const q of rg.getClientRects()) add(toPx(q)); } continue; }
       if (c.nodeType !== 1) continue;
       const st = getComputedStyle(c);
       if (st.display === "none" || st.visibility === "hidden" || st.opacity === "0") continue;
       const tag = c.tagName.toLowerCase();
-      if (tag === "svg" || tag === "img" || tag === "canvas" || paints(st)) { const q = c.getBoundingClientRect(); add(q); if (tag !== "svg") shape(q, st); else icons++; }
-      if (tag !== "svg" && st.overflow === "visible") walk(c); else if (tag !== "svg") add(c.getBoundingClientRect());
+      if (tag === "svg" || tag === "img" || tag === "canvas" || paints(st)) { const q = pxRect(c); add(q); if (tag !== "svg") shape(q, st); else icons++; }
+      if (tag !== "svg" && st.overflow === "visible") walk(c); else if (tag !== "svg") add(pxRect(c));
     }
   };
   walk(el);
@@ -304,7 +305,7 @@ function fitRing(el) {
   if (!el.isConnected || el.classList.contains("shade")) { el.classList.remove("fit"); return; }
   const st = getComputedStyle(el);
   if (st.display === "none") return;
-  const box = el.getBoundingClientRect();
+  const box = pxRect(el);
   if (paints(st)) { el.classList.remove("fit"); ringRadius(el, box, null, st); return; }
   const u = paintedBox(el);
   if (!u || !box.width) { el.classList.remove("fit"); ringRadius(el, box, null, st); return; }
@@ -320,7 +321,7 @@ function fitRing(el) {
   // an unselected ghost's ring that would run into the edge of what clips it stays just inside; a
   // selected part's ring is drawn on the ring layer instead, which may run past the preview's border
   if (!el.classList.contains("sel")) {
-    const c = clipOf(el).getBoundingClientRect(), edge = [box.left - c.left, box.top - c.top, c.right - box.right, c.bottom - box.bottom];
+    const c = pxRect(clipOf(el)), edge = [box.left - c.left, box.top - c.top, c.right - box.right, c.bottom - box.bottom];
     g.forEach((x, i) => { if (edge[i] > -3 && edge[i] + x < 4) g[i] = Math.max(x, 4 - Math.max(0, edge[i])); });
   }
   ["--fl", "--ft", "--fr", "--fb"].forEach((v, i) => el.style.setProperty(v, g[i] + "px"));
@@ -384,13 +385,13 @@ function clipChain(el, stop) {
 function clipEdges(el, F) {
   let l = F.left, t = F.top, r = F.right, b = F.bottom;
   for (const p of clipChain(el, $("stage"))) {
-    const q = p.getBoundingClientRect();
+    const q = pxRect(p);
     l = Math.max(l, q.left); t = Math.max(t, q.top); r = Math.min(r, q.right); b = Math.min(b, q.bottom);
   }
   return { l, t, r, b };
 }
-function ringGeom(el, F, frameR) {
-  const r = el.getBoundingClientRect();
+function ringGeom(el, F, frameR) { // (all of it in the phone's own px: pxRect)
+  const r = pxRect(el);
   if (r.width < 1 || r.height < 1) return null;
   const A = clipEdges(el, F), s = el.offsetWidth ? r.width / el.offsetWidth : 1;
   const fit = el.classList.contains("fit"), ghost = el.classList.contains("ghost");
@@ -432,7 +433,7 @@ function syncRings() {
   // hide and show with a glow clipped at the top and bottom), so the layer draws it, ring or not
   const sel = [...new Set([...st.querySelectorAll(".c.sel, .c.flash")])], live = sel.length && st.offsetParent && !$("canvas").classList.contains("show") ? sel : [];
   if (!live.length) { if (layer.firstChild) layer.replaceChildren(); ringQuick = ""; const k = ""; const ch = k !== ringKey; ringKey = k; return ch; }
-  const L = layer.getBoundingClientRect(), F = st.getBoundingClientRect();
+  const L = pxRect(layer), F = pxRect(st);
   // nothing moved since the last frame (the same parts, at the same places, the frame and the layer
   // where they were): the rings stay as drawn, without reading any styles (performance)
   const rk = q => `${q.left},${q.top},${q.width},${q.height}`;
@@ -445,9 +446,9 @@ function syncRings() {
   // what of the ring layer can be seen: the screen and every clipping box around the preview. A ring
   // that would run past it (the preview pinned at the top of the screen after scrolling, its edge on the
   // screen's edge) is drawn just inside instead, so no side of it ever disappears
-  const V = { l: 0, t: 0, r: innerWidth, b: innerHeight };
+  const V = { l: 0, t: 0, r: innerWidth / pageK(), b: innerHeight / pageK() };
   for (const a of clipChain(layer, document.documentElement)) {
-    const q = a.getBoundingClientRect(); V.l = Math.max(V.l, q.left); V.t = Math.max(V.t, q.top); V.r = Math.min(V.r, q.right); V.b = Math.min(V.b, q.bottom);
+    const q = pxRect(a); V.l = Math.max(V.l, q.left); V.t = Math.max(V.t, q.top); V.r = Math.min(V.r, q.right); V.b = Math.min(V.b, q.bottom);
   }
   let key = `${Math.round(F.left)},${Math.round(F.top)},${Math.round(V.t)},${Math.round(V.b)}`;
   for (const el of live) {
@@ -489,12 +490,17 @@ function syncRings() {
   const st = $("stage"); if (st && e.target instanceof Element && (st.contains(e.target) || e.target.contains(st)) && !e.target.closest("#canvas")) wakeRings();
 }, { capture: true, passive: true }));
 window.addEventListener("resize", wakeRings);
-// the pop grows away from a clipping edge the part sits against, so it is never cut off there
+// the pop grows away from a clipping edge the part sits against, so it is never cut off there, and no further than
+// what clips the part leaves room for it and its ring (the snackbars of the two themes, each in its half of the preview,
+// were cut off, and their rings crossed)
 function popOrigin(e) {
   const st = $("stage"); if (!st || !st.contains(e)) return;
-  const r = e.getBoundingClientRect(), A = clipEdges(e, st.getBoundingClientRect()), gx = r.width * .06 + 1, gy = r.height * .06 + 1;
+  const r = pxRect(e), A = clipEdges(e, pxRect(st)), gx = r.width * .06 + 1, gy = r.height * .06 + 1;
   const L = r.left - A.l < gx, R = A.r - r.right < gx, T = r.top - A.t < gy, B = A.b - r.bottom < gy;
   e.style.setProperty("--pop", `${L === R ? "center" : L ? "left" : "right"} ${T === B ? "center" : T ? "top" : "bottom"}`);
+  const grow = (a, b, both, size) => (both ? 2 * Math.min(a, b) : Math.max(a, b)) / size;
+  const s = Math.min(.12, grow(r.left - A.l - 4, A.r - r.right - 4, L === R, r.width), grow(r.top - A.t - 4, A.b - r.bottom - 4, T === B, r.height));
+  e.style.setProperty("--pop-s", Math.round((1 + Math.max(0, s)) * 1000) / 1000);
 }
 // A scroll that follows its target while it moves: the row's place is read again on every frame, so a
 // preview, top bar or description changing size mid-scroll bends the path instead of ending off target
@@ -543,13 +549,13 @@ function scrollRowIntoView(k, center) {
     glideScrollTo(sc, () => {
       const r = document.querySelector(`[data-row="${k}"]`); if (!r || selected !== k) return NaN;
       const two = $("content").offsetWidth >= 600 && !$("content").classList.contains("stacked"), stickH = (two ? 0 : $("stick").offsetHeight) + pinRoom();
-      const top = r.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop;
+      const top = pxRect(r).top - pxRect(sc).top + sc.scrollTop;
       return top - stickH - (sc.clientHeight - stickH) * y + r.offsetHeight / 2;
     });
     return;
   }
   const sc = $("scroller"), two = $("content").offsetWidth >= 600 && !$("content").classList.contains("stacked"), stickH = (two ? 0 : $("stick").offsetHeight) + pinRoom();
-  const top = row.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop;
+  const top = pxRect(row).top - pxRect(sc).top + sc.scrollTop;
   const target = center ? top - stickH - (sc.clientHeight - stickH) / 2 + row.offsetHeight / 2 : top - stickH - 8;
   if (center || top < sc.scrollTop + stickH || top + row.offsetHeight > sc.scrollTop + sc.clientHeight) { setProgScrollUntil(performance.now() + 900); sc.scrollTo({ top: target, behavior: "smooth" }); }
 }

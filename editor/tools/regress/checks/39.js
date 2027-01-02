@@ -200,13 +200,13 @@ module.exports = [{
     const { p, ctx, errors } = await open("index.html", PHONE);
     const r = await p.evaluate(async () => {
       const K = "morphe_disable_auto_hide_navigation_bar", out = {}, G = { morphe_navigation_bar_glass: true };
-      const sets = { plain: {}, hidden: { morphe_hide_shorts_button: true }, you: { morphe_move_you_button_to_toolbar: true }, glass: G, tall: { ...G, morphe_navigation_bar_glass_height: 130, morphe_navigation_bar_glass_bottom_margin: 40 }, narrow: { ...G, morphe_navigation_bar_glass_width: 60 }, orb: { ...G, morphe_liquid_glass: true, morphe_liquid_glass_detached_search: true } };
+      const sets = { plain: {}, hidden: { morphe_hide_shorts_button: true }, you: { morphe_move_you_button_to_toolbar: true }, glass: G, tall: { ...G, morphe_navigation_bar_glass_height: 130, morphe_navigation_bar_glass_bottom_margin: 40 }, narrow: { ...G, morphe_navigation_bar_glass_width: 60 }, orb: { ...G, morphe_glass_style: "LIQUID", morphe_liquid_glass_detached_search: true } };
       setPicker(false);
       for (const [n, set] of Object.entries(sets)) {
         const was = Object.keys(set).map(k => [k, state[k]]); for (const k in set) setPref(k, set[k]); commit(); await __rt.show(K); await __rt.wait(150);
         const dev = document.querySelector("#canvas .dev"), bar = dev.querySelector(".nb"), d = dev.getBoundingClientRect(), q = bar.getBoundingClientRect();
         out[n] = { btns: [...bar.children].filter(e => !e.classList.contains("orb7") && e.tagName !== "STYLE").length, w: q.width / d.width, h: q.height / d.height, up: (d.bottom - q.bottom) / d.height, orb: !!bar.querySelector(".orb7") };
-        if (n === "plain" || n === "tall" || n === "orb") await __rt.swait(3300), out[n].gone = [...document.querySelectorAll("#canvas .dev")].map(x => x.querySelector(".nb").getBoundingClientRect().top >= x.getBoundingClientRect().bottom - 8);
+        if (n === "plain" || n === "tall" || n === "orb") { /* (the page goes down and up without an end: upAndDown7) */ const gone = out[n].gone = [false, false], t0 = performance.now(); while (performance.now() - t0 < 5000 && !gone.some(Boolean) || performance.now() - t0 < 2500) { await __rt.wait(100); [...document.querySelectorAll("#canvas .dev")].forEach((x, i) => gone[i] ||= x.querySelector(".nb").getBoundingClientRect().top >= x.getBoundingClientRect().bottom - 8); } }
         for (const [k, v] of was) setPref(k, v);
       }
       return out;
@@ -349,7 +349,7 @@ module.exports = [{
       select(E); await w(500); const eds = () => [...document.querySelectorAll("#stage .edgenote .ed7")].map(e => { const c = getComputedStyle(e); return [c.borderTopWidth, c.boxShadow].join(" "); });
       out.off = eds(); setPref(E, true); commit(); await w(500); out.on = eds(); select("morphe_navigation_bar_glass"); await w(400); out.gone = eds().length;
       // Morphe locks it while Liquid glass draws the bar, and the tint's strength while there is no tint (rules written in place)
-      out.open = parentsOk(E); setPref("morphe_liquid_glass", true); setPref("morphe_liquid_glass_navigation_bar", true); out.locked = !parentsOk(E); setPref("morphe_liquid_glass_navigation_bar", false); out.freed = parentsOk(E); setPref("morphe_liquid_glass", false);
+      out.open = parentsOk(E); setPref("morphe_glass_style", "LIQUID"); out.locked = !parentsOk(E); setPref("morphe_glass_style", "FROSTED"); out.freed = parentsOk(E);
       setPref("morphe_glass_player_control_buttons", true); const T = "morphe_glass_player_control_buttons_tint"; setPref(T, "none"); out.tint = [parentsOk(T + "_intensity")]; setPref(T, "ambient"); out.tint.push(parentsOk(T + "_intensity"));
       // the glass bar's width as Morphe works it out: the buttons' middle width, so Library in place of You adds a little, never the whole word
       const wide = names => glassButton(names, 412).bw * names.length; out.lib = wide(["Home", "Shorts", "", "Subscriptions", "Library"]) - wide(["Home", "Shorts", "", "Subscriptions", "You"]);
@@ -473,14 +473,14 @@ module.exports = [{
         const bent = (sel, want = true) => { const l = [...st.querySelectorAll(sel)].filter(e => e.offsetWidth); if (!l.length) bad.push(`${sel}: not in the preview`);
           for (const e of l) { const id = /#(bend\d+)/.exec(e.style.backdropFilter)?.[1], f = id && document.getElementById(id); if (!!f !== want) bad.push(`${sel}: ${want ? "nothing bends the page" : "still bent"} (${e.style.backdropFilter})`);
             else if (f && Math.abs(f.querySelector("feImage").getAttribute("width") - e.offsetWidth) > 1) bad.push(`${sel}: the lens is not its size`); } };
-        const G = Object.fromEntries(["navigation_bar_glass", "miniplayer_glass", "feed_glass_badges", "glass_player_control_buttons", "liquid_glass", ...["badges", "detached_search", "miniplayer", "navigation_bar", "player_buttons"].map(x => "liquid_glass_" + x)].map(k => [k, true]));
+        const G = Object.fromEntries(["navigation_bar_glass", "miniplayer_glass", "feed_glass_badges", "glass_player_control_buttons", "liquid_glass_detached_search"].map(k => [k, true])); G.glass_style = "LIQUID";
         await put("feed", G); await w(1500); bent(".fgb7");
         await put("player"); bent(".ctrls:not(.bare) .pbtn:not(.nobg), .ctrls .bigbtn"); bent(".ctrls .time");
         await put("miniplayer", { miniplayer_type: "MINIMAL_BAR" }); bent(".mini, .lgorb");
         await put("nav"); bent(".navbar, .lgorb");
         for (let n = 100; n <= 130; n += 2) { setPref("morphe_navigation_bar_glass_height", n); commit(); await w(30); if (!st.querySelector(".navbar").style.backdropFilter.includes("#bend")) bad.push(`at size ${n} the bar loses its bend`); } // (the slider dragged)
         await w(500); bent(".navbar, .lgorb"); const n = document.querySelectorAll('#lensDefs filter[id^="bend"]').length; if (n > 30) bad.push(`${n} lenses kept`);
-        await put("nav", { liquid_glass_navigation_bar: false }); bent(".navbar", false); await put("nav", { liquid_glass_navigation_bar: true, navigation_bar_glass_height: 100 });
+        await put("nav", { glass_style: "FROSTED" }); bent(".navbar", false); await put("nav", { glass_style: "LIQUID", navigation_bar_glass_height: 100 });
         // lines behind the bar: straight in its middle, bent near its ends
         const bar = st.querySelector(".navbar"), row = [...st.firstElementChild.children].find(e => e.contains(bar)) || bar;
         row.insertAdjacentHTML("beforebegin", `<div style="position:absolute;inset:0;background:repeating-linear-gradient(#fff 0 3px,#000 3px 6px)"></div>`);
@@ -503,7 +503,7 @@ module.exports = [{
     const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 360, height: 744 }, touch: true, dpr: 3 });
     const r = await p.evaluate(async () => {
       const w = __rt.wait, st = $("stage"), out = {}; uiPick("glass"); setPicker(false); switchSection("nav"); await w(500);
-      setPref("morphe_navigation_bar_glass", true); for (const x of ["", "_navigation_bar", "_detached_search"]) setPref("morphe_liquid_glass" + x, true); commit(); await w(1200);
+      setPref("morphe_navigation_bar_glass", true); setPref("morphe_glass_style", "LIQUID"); setPref("morphe_liquid_glass_detached_search", true); commit(); await w(1200);
       const bar = () => st.querySelector(".navbar"), box = e => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; }, load = async u => { const i = new Image(); i.src = u; await i.decode(); return i; };
       // every map goes to the graphics side with each frame, once for each step that reads it: small, and in no filter that branches
       out.maps = await Promise.all([bar(), st.querySelector(".lgorb")].map(async e => { let px = 0, steps = 0; for (const [, id] of e.style.backdropFilter.matchAll(/#(bend\d+)/g)) for (const f of document.getElementById(id).querySelectorAll("feImage")) { const i = await load(f.getAttribute("href")), reads = f.parentElement.querySelectorAll(`[in2="${f.getAttribute("result")}"]`).length, twice = [...f.parentElement.querySelectorAll("[result]")].some(n => !["m", "b"].includes(n.getAttribute("result")) && f.parentElement.querySelectorAll(`[in="${n.getAttribute("result")}"], [in2="${n.getAttribute("result")}"]`).length > 1); px += i.width * i.height * reads * (twice ? 2 : 1); steps++; } return px / e.offsetWidth / e.offsetHeight; }));

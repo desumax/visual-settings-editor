@@ -2,6 +2,7 @@
 // Each setting's control: switches, pills, wheels, text and list boxes.
 import "./list-words.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { INAPP, expose } from "./env.js";
+import { pxRect } from "./dom.js";
 import {
   I,
   NEG_WORD,
@@ -22,7 +23,7 @@ import {
   state,
   tapFeel,
 } from "./core.js";
-import { ORDER_KEYS, fixedParts, orderRow } from "./btnorder.js";
+import { ORDER_KEYS, fixedParts, orderIco, orderRow } from "./btnorder.js";
 import { OFF_LIST, TEMPLATE_CUSTOM, entriesFor, inVersion } from "./stories/version.js";
 import { sbColor } from "./stories/sponsorblock.js";
 import { themeColor } from "./stories/misc.js";
@@ -59,7 +60,12 @@ const RANGES = { font_size: [8, 48], travel_duration: [2, 15], caption_scale: [5
 const dipMax = () => { if (!INAPP || window.MorpheApp?.preview) return 400; const d = 5 * Math.floor((Math.min(screen.width, screen.height) - 15) / 5); return d > 170 ? d : 340; };
 const LIMITS = { morphe_speed_tap_and_hold: [0, 8], morphe_replay_video_speed: [.05, 8], morphe_hold_gesture_speed_min: [.1, 8], morphe_hold_gesture_speed_max: [.1, 8],
   morphe_seek_notification_media_rewind_length: [1, 3600], morphe_seek_notification_media_fast_forward_length: [1, 3600], morphe_proxy_port: [1, 65535],
-  morphe_miniplayer_width_dip: [170, dipMax] };
+  morphe_miniplayer_width_dip: [170, dipMax], morphe_fullscreen_video_alignment_offset: [-1000, 1000] };
+// a wheel shorter than what Morphe takes: a number typed past it is kept as typed. (The offset: Morphe moves the video no
+// further than the screen's edge, CutoutAlignment.getCustomOffset; even a square folding screen has less than 1000 px for that.)
+const TYPED = { morphe_fullscreen_video_alignment_offset: [-(2 ** 31), 2 ** 31 - 1] };
+// (a number Morphe takes with a minus, InputType.NUMBER_SIGNED: its description says so, and the catalogue holds no more)
+const signed = p => /\bnegative (number|value)/i.test(String(p.summary || ""));
 const sameVal = (a, b) => String(a) === String(b) || (a !== "" && b !== "" && a != null && b != null && !isNaN(a) && !isNaN(b) && Number(a) === Number(b));
 // a row that opens one of Morphe's pick lists (pickDialog): the picked entries, and a press opens the list
 // A short pick list (Launcher actions: six of them) is a toggle for each choice, in the card itself (Max, Dec 28: "has a text
@@ -67,10 +73,12 @@ const sameVal = (a, b) => String(a) === String(b) || (a !== "" && b !== "" && a 
 // turned on goes to its end; Order opens Morphe's list to drag them. A choice whose patch this app lacks is left out, as
 // Morphe leaves it out (LauncherAction.isAvailable).
 const PICK_ROWS_MAX = 8, PICK_NEEDS = { LOOP: "morphe_loop_video", WATCH_LATER: "morphe_save_to_watch_later_button", TRANSCRIPT_SEARCH: "morphe_transcript_search" };
-const pickRows = k => { const pk = PREF[k]?.pick; return !!pk && !pk.single && PREF[k].type === "string" && pk.choices.length <= PICK_ROWS_MAX; };
+// (Search transcript is there only while Search transcripts is on: TranscriptSearchPatch.isEnabled)
+const pickHas = (k, v) => k !== "morphe_hold_gesture_launcher_actions" || !PICK_NEEDS[v] || inVersion(PICK_NEEDS[v]) && (v !== "TRANSCRIPT_SEARCH" || !!state[PICK_NEEDS[v]]);
+const pickRows = k => { const pk = PREF[k]?.pick; return !!pk && !pk.single && PREF[k].type === "string" && pk.choices.length > 0 && pk.choices.length <= PICK_ROWS_MAX; };
 const pickOn = k => String(state[k] ?? "").split(PREF[k].pick.join || ",").map(x => x.trim()).filter(Boolean);
 function pickToggles(k, dis) {
-  const on = pickOn(k), list = PREF[k].pick.choices.filter(c => !PICK_NEEDS[c.value] || inVersion(PICK_NEEDS[c.value]));
+  const on = pickOn(k).filter(v => pickHas(k, v)), list = PREF[k].pick.choices.filter(c => pickHas(k, c.value));
   const tog = (c, y) => design === "clean"
     ? `<button class="lt7" role="switch" data-lch="${esc(c.value)}" aria-checked="${y}" data-at="${y ? "r" : "l"}" data-tone="${y ? "pos" : "neg"}" ${dis} aria-label="${esc(c.label)}: ${y ? "On" : "Off"}"><i></i><span>Off</span><span>On</span></button>`
     : `<button class="sw" role="switch" data-lch="${esc(c.value)}" aria-checked="${y}" ${dis} aria-label="${esc(c.label)}"></button>`;
@@ -102,6 +110,25 @@ function swatchGrid(k, ents, v, dis) {
 }
 const SB_ORDER = ["skip", "skip-once", "manual-skip", "seekbar-only", "ignore"];
 const sbAt = v => { const i = SB_ORDER.indexOf(String(v)); return i < 0 ? 2.5 : i; };
+// What a number's wheel turns through: { min, max (Infinity: open-ended), step, open: Morphe states no range }
+function wheelRange(k) {
+  const p = PREF[k], r = Object.entries(RANGES).find(([n]) => k.includes(n));
+  // a range Morphe states in the description ("0-5000 ms", "(5-75)") makes a slider too, so a new
+  // setting with one needs no entry here
+  const sr = /\(?(\d+)\s*[-–]\s*(\d+)\s*(ms|dp|sp|%)?\)/.exec(String(p.summary || ""));
+  // Morphe's own range and step (its SeekBarConfig, catalogue "range") win; the guesses below are for a
+  // slider the catalogue does not know yet (correctness pass, caption size went to 300% here
+  // while Morphe stops at 150%)
+  const sb = p.range;
+  if (sb || r || sr || /opacity|scale|strength|display_area/.test(k)) {
+    const [min, max] = sb ? [sb.min, sb.max] : r ? r[1] : sr ? [Number(sr[1]), Number(sr[2])] : [0, 100];
+    return { min, max, step: sb && sb.step > 0 ? sb.step : 1, open: false };
+  }
+  // a number without a stated range: the same wheel, open-ended or up to Morphe's own limit (LIMITS); a value
+  // already outside stays on the wheel
+  const n = Number(state[k]) || 0, [lo, top] = LIMITS[k] || (signed(p) ? [-2000, 2000] : [0, Infinity]), hi = typeof top === "function" ? top() : top;
+  return { min: Math.min(lo, n), max: Math.max(hi, n), step: p.type === "float" ? .05 : 1, open: true };
+}
 function controlFor(k) {
   const p = PREF[k]; const v = state[k]; const dis = !parentsOk(k) && !underMain(k) ? "disabled" : ""; // (greyed on the card: markUnder)
   let ents = entriesFor(k).filter(e => !(OFF_LIST.has(k) && e.value === "off"));
@@ -131,22 +158,9 @@ function controlFor(k) {
   // dropdown was plain white in every design and had no pop-in), growing out of the button (openDialog)
   if (ents.length) { SEL_ENTS[k] = ents; const cur = ents.find(e => sameVal(e.value, v)); return `<div class="ctl"><button class="selbtn" data-selbtn="${k}" ${dis} aria-haspopup="listbox" aria-label="${esc(shownTitle(k))}"><span>${esc(cur ? cur.label : String(v ?? ""))}</span>${I("expand")}</button></div>`; }
   if (p.type === "integer" || p.type === "float" || p.type === "long") {
-    const r = Object.entries(RANGES).find(([n]) => k.includes(n));
-    // a range Morphe states in the description ("0-5000 ms", "(5-75)") makes a slider too, so a new
-    // setting with one needs no entry here
-    const sr = /\(?(\d+)\s*[-–]\s*(\d+)\s*(ms|dp|sp|%)?\)/.exec(String(p.summary || ""));
-    // Morphe's own range and step (its SeekBarConfig, catalogue "range") win; the guesses below are for a
-    // slider the catalogue does not know yet (correctness pass, caption size went to 300% here
-    // while Morphe stops at 150%)
-    const sb = p.range;
-    if (sb || r || sr || /opacity|scale|strength|display_area/.test(k)) {
-      const [min, max] = sb ? [sb.min, sb.max] : r ? r[1] : sr ? [Number(sr[1]), Number(sr[2])] : [0, 100], step = sb && sb.step > 0 ? sb.step : 1;
-      return `<div class="ctl side whl">${wheelHTML(k, min, max, step, v, dis)}<input class="wsrc" type="range" min="${min}" max="${max}" step="${step}" value="${v}" data-set="${k}" style="--pct:${max > min ? Math.round((v - min) / (max - min) * 1000) / 10 : 0}%;--pf:${max > min ? Math.round((v - min) / (max - min) * 1000) / 1000 : 0}" ${dis} tabindex="-1" aria-hidden="true"><span class="val" data-val-of="${k}">${v}</span></div>`;
-    }
-    // a number without a stated range: the same wheel, open-ended or up to Morphe's own limit (LIMITS); a value
-    // already outside stays on the wheel
-    const st = p.type === "float" ? .05 : 1, n = Number(v) || 0, [lo, top] = LIMITS[k] || [0, Infinity], hi = typeof top === "function" ? top() : top;
-    return `<div class="ctl side whl">${wheelHTML(k, Math.min(lo, n), Math.max(hi, n), st, n, dis)}<input class="wsrc" type="number" value="${v}" data-set="${k}" ${dis} tabindex="-1" aria-hidden="true" step="${st}"></div>`;
+    const { min, max, step, open } = wheelRange(k);
+    if (!open) return `<div class="ctl side whl">${wheelHTML(k, min, max, step, v, dis)}<input class="wsrc" type="range" min="${min}" max="${max}" step="${step}" value="${v}" data-set="${k}" style="--pct:${max > min ? Math.round((v - min) / (max - min) * 1000) / 10 : 0}%;--pf:${max > min ? Math.round((v - min) / (max - min) * 1000) / 1000 : 0}" ${dis} tabindex="-1" aria-hidden="true"><span class="val" data-val-of="${k}">${v}</span></div>`;
+    return `<div class="ctl side whl">${wheelHTML(k, min, max, step, Number(v) || 0, dis)}<input class="wsrc" type="number" value="${v}" data-set="${k}" ${dis} tabindex="-1" aria-hidden="true" step="${step}"></div>`;
   }
   if (p.type === "string") {
     // Morphe opens the system file picker for these; the preview does the same (FILE_PICK: what each one takes)
@@ -158,7 +172,7 @@ function controlFor(k) {
     // The pill sits in the middle of the card, and shows the whole bar: the parts Morphe can't move (Cast, Companion, Ghost
     // mode in the toolbar: menu items and added views, not the guide's buttons NavigationBarPatch.applyToolbarButtonsOrder
     // sorts) come first, faded, behind a line, as the bar draws them (fixedParts)
-    if (ORDER_KEYS.has(k)) { const fx = fixedParts(k); return `<div class="ctl ordctl"><button class="selbtn ordbtn" data-ordbtn="${k}" ${dis} aria-haspopup="dialog" aria-label="${esc(shownTitle(k))}">${fx.length ? `<span class="ordfix" aria-hidden="true">${fx.map(i => I(i)).join("")}</span>` : ""}<span class="ordic">${orderRow(k).map(b => b.line ? `<i class="ordline"></i>` : b.words ? `<b>${b.words}</b>` : b.icon ? I(b.icon) : `<b>${esc(b.label.slice(0, 1))}</b>`).join("")}</span>${I("dragh")}</button></div>`; }
+    if (ORDER_KEYS.has(k)) { const fx = fixedParts(k); return `<div class="ctl ordctl"><button class="selbtn ordbtn" data-ordbtn="${k}" ${dis} aria-haspopup="dialog" aria-label="${esc(shownTitle(k))}">${fx.length ? `<span class="ordfix" aria-hidden="true">${fx.map(i => I(i)).join("")}</span>` : ""}<span class="ordic">${orderRow(k).map(b => b.line ? `<i class="ordline"></i>` : b.words ? `<b>${b.words}</b>` : orderIco(b) || `<b>${esc(b.label.slice(0, 1))}</b>`).join("")}</span>${I("dragh")}</button></div>`; }
     // a text value (API endpoint, Submitter name): a box that opens the value in one of the editor's dialogs, grown
     // out of the box like every popup; the dialog rides up under the top bar while it has the keyboard (textDialog;)
     return `<div class="ctl"><button class="selbtn txtbtn" data-txtbtn="${k}" ${dis} aria-haspopup="dialog" aria-label="${esc(shownTitle(k))}: ${esc(v ?? "")}"><span>${esc(v ?? "")}</span>${I("pencil")}</button></div>`;
@@ -281,24 +295,24 @@ function listBox(k, dis) {
 function listFlip(k, fn, added, removed) {
   const sel = `[data-lst="${CSS.escape(k)}"]`, box0 = document.querySelector(sel);
   if (!box0 || GLIDE_REDUCED.matches) return fn();
-  const was = new Map(); box0.querySelectorAll(".lchip").forEach(c => was.set(c.dataset.t, c.getBoundingClientRect()));
-  const add0 = box0.querySelector(".ladd")?.getBoundingClientRect(), gone = removed != null ? [...box0.querySelectorAll(".lchip")].find(c => c.dataset.t === removed) : null;
-  const ghost = gone && (() => { const r = gone.getBoundingClientRect(), g = gone.cloneNode(true); g.removeAttribute("data-t"); g.classList.add("lghost"); g.querySelector("button")?.setAttribute("tabindex", "-1"); return { g, r }; })();
+  const was = new Map(); box0.querySelectorAll(".lchip").forEach(c => was.set(c.dataset.t, pxRect(c)));
+  const l0 = box0.querySelector(".ladd"), add0 = l0 && pxRect(l0), gone = removed != null ? [...box0.querySelectorAll(".lchip")].find(c => c.dataset.t === removed) : null;
+  const ghost = gone && (() => { const r = pxRect(gone), g = gone.cloneNode(true); g.removeAttribute("data-t"); g.classList.add("lghost"); g.querySelector("button")?.setAttribute("tabindex", "-1"); return { g, r }; })();
   const out = fn(); typingRebind(); // (a card lifted over the preview for typing stays up there, drawn again)
   const box = document.querySelector(sel); if (!box) return out;
   const spring = cssVar("--spring") || "ease-out", dur = 460;
   box.querySelectorAll(".lchip").forEach(c => {
-    const r = c.getBoundingClientRect(), o = was.get(c.dataset.t);
+    const r = pxRect(c), o = was.get(c.dataset.t);
     if (o) { const dx = o.left - r.left, dy = o.top - r.top; if (Math.abs(dx) + Math.abs(dy) > .5) c.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: dur, easing: spring }); }
     else if (c.dataset.t === added && add0) { // out of the field
       const dx = add0.left + 11 - r.left, dy = add0.top + add0.height / 2 - (r.top + r.height / 2);
       c.animate([{ transform: `translate(${dx}px, ${dy}px) scale(.6)`, opacity: 0 }, { opacity: 1, offset: .35 }, { transform: "none", opacity: 1 }], { duration: dur + 80, easing: spring });
     }
   });
-  const add1 = box.querySelector(".ladd"), r1 = add1?.getBoundingClientRect();
+  const add1 = box.querySelector(".ladd"), r1 = add1 && pxRect(add1);
   if (add0 && r1) { const dx = add0.left - r1.left, dy = add0.top - r1.top; if (Math.abs(dx) + Math.abs(dy) > .5) add1.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: dur, easing: spring }); }
   if (ghost) { // the removed entry shrinks where it was, over the others gliding in
-    const br = box.getBoundingClientRect(), { g, r } = ghost;
+    const br = pxRect(box), { g, r } = ghost;
     Object.assign(g.style, { position: "absolute", left: `${r.left - br.left}px`, top: `${r.top - br.top}px`, width: `${r.width}px`, height: `${r.height}px`, margin: 0, pointerEvents: "none", zIndex: 1 });
     if (getComputedStyle(box).position === "static") box.style.position = "relative";
     box.appendChild(g);
@@ -371,10 +385,11 @@ const whereOf = x => { const s = sectionOf(x); return s !== section ? ` (${esc(S
 const rangeLabel = (k, v) => { const r = PREF[k]?.range; return r && (Number(v) === r.max ? r.maxLabel : Number(v) === r.min ? r.minLabel : "") || ""; };
 const entryLabelOf = (x, v) => (entriesFor(x) || []).find(e => String(e.value) === v)?.label || (PREF[x].entries || []).find(e => String(e.value) === v)?.label;
 // up to three settings by name, more as "“A” or 4 other settings" (the lock line stays short)
-const fewNames = keys => keys.length > 3 ? `“${shownTitle(keys[0])}” or ${keys.length - 1} other settings` : keys.map(x => `“${shownTitle(x)}”`).join(" or ");
+const fewNames = (keys, name = shownTitle) => keys.length > 3 ? `“${name(keys[0])}” or ${keys.length - 1} other settings` : keys.map(x => `“${name(x)}”`).join(" or ");
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 export {
+  TYPED,
   controlFor,
   entryLabelOf,
   fewNames,
@@ -391,9 +406,11 @@ export {
   listRemove,
   listSet,
   pickControl,
+  pickHas,
   rangeLabel,
   sameVal,
   setLchPeek,
+  wheelRange,
   whereOf,
   wwToggle,
 };
@@ -411,6 +428,7 @@ expose({
   RANGES: () => RANGES,
   SB_ORDER: () => SB_ORDER,
   SWATCHES: () => SWATCHES,
+  TYPED: () => TYPED,
   WHOLE_WORDS: () => WHOLE_WORDS,
   WORD_LIST: () => WORD_LIST,
   WORD_SCALES: () => WORD_SCALES,
@@ -442,6 +460,7 @@ expose({
   listRemove0: () => listRemove0,
   listSet: () => listSet,
   pickControl: () => pickControl,
+  pickHas: () => pickHas,
   pickOn: () => pickOn,
   pickRows: () => pickRows,
   pickToggles: () => pickToggles,
@@ -451,8 +470,10 @@ expose({
   sbAt: () => sbAt,
   setLchPeek: () => setLchPeek,
   setWholeWords: () => setWholeWords,
+  signed: () => signed,
   swatchGrid: () => swatchGrid,
   swatchName: () => swatchName,
+  wheelRange: () => wheelRange,
   whereOf: () => whereOf,
   wholeWordsOn: () => wholeWordsOn,
   wordLine: () => wordLine,

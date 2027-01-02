@@ -3,7 +3,7 @@
 import "./list.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
 import { hook } from "./hooks.js";
-import { $, paint } from "./dom.js";
+import { $, endNote, inHand, noteParts, paint, patchParts, pxRect } from "./dom.js";
 import { motion } from "./motion.js";
 import {
   GROUPS,
@@ -25,6 +25,7 @@ import {
 import { SCENES } from "./scenes/shared.js";
 import { fading, pickerOpen, setPickerOpen } from "./scenes/sections.js";
 import { flySub } from "./scenes/extras.js";
+import { SCN } from "./stories/kit.js";
 import { fitRows } from "./stories/nav.js";
 import { stageSection } from "./stories/misc.js";
 import { MEMBERS } from "./demos/more.js";
@@ -327,18 +328,18 @@ function menuSwap(change) {
   const grid = $("pickGrid"), pk = $("picker"), old = grid.querySelector(".pg"), rows = () => [...grid.querySelectorAll(".themerow")];
   if (!old || !pk.classList.contains("open") || GLIDE_REDUCED.matches) return change();
   // (a copy of the grid without its cards: its id and the sizes fitMenu gave it style the old cards)
-  const ghost = grid.cloneNode(false), at = old.getBoundingClientRect(), o = getComputedStyle(old).opacity, tops = rows().map(r => r.getBoundingClientRect().top);
+  const ghost = grid.cloneNode(false), at = pxRect(old), o = getComputedStyle(old).opacity, tops = rows().map(r => pxRect(r).top);
   const back = pk.querySelector(".pgout"), from = back ? getComputedStyle(back).opacity : 0; // (tapped again mid-change: the cards coming back carry on from there)
   change();
   const now = grid.querySelector(".pg"); if (now === old) return;
   back?.remove();
-  const t = { duration: 280, easing: "cubic-bezier(.2,0,0,1)" }, box = pk.getBoundingClientRect();
+  const t = { duration: 280, easing: "cubic-bezier(.2,0,0,1)" }, box = pxRect(pk);
   ghost.classList.add("pgout"); ghost.inert = true; ghost.append(old);
   ghost.style.left = at.left - box.left - pk.clientLeft + "px"; ghost.style.top = at.top - box.top - pk.clientTop + pk.scrollTop + "px"; ghost.style.width = at.width + "px"; ghost.style.height = at.height + "px";
   grid.after(ghost);
   ghost.animate([{ opacity: o }, { opacity: 0 }], { ...t, duration: 130, fill: "forwards" }).onfinish = () => ghost.remove();
   now.animate([{ opacity: from }, { opacity: 1 }], t);
-  rows().forEach((r, i) => { const d = tops[i] - r.getBoundingClientRect().top; if (Math.abs(d) > 1) motion.play(r, "swap", [{ transform: `translateY(${d}px)` }, { transform: "none" }], t); });
+  rows().forEach((r, i) => { const d = tops[i] - pxRect(r).top; if (Math.abs(d) > 1) motion.play(r, "swap", [{ transform: `translateY(${d}px)` }, { transform: "none" }], t); });
 }
 
 let stageHold = 0;
@@ -356,7 +357,7 @@ const stickFor = scene => { $("stick").hidden = !scene && !grouped; $("stick").c
 function stageTake(from) {
   if (!SCENES[section]) return renderStage();
   const st = $("stage"); stageStale = false; renderCount++; ghosts.clear(); fading.clear(); stickFor(true);
-  st.className = from.className; st.style.cssText = from.style.cssText; st._scene = from._scene;
+  st.className = from.className; st.style.cssText = from.style.cssText; st._scene = from._scene; st._html = from._html;
   for (const k in { ...st.dataset }) delete st.dataset[k];
   Object.assign(st.dataset, from.dataset); st.replaceChildren(...from.childNodes); wakeRings();
 }
@@ -375,21 +376,25 @@ function renderStage() {
   if (!same) { ghosts.clear(); fading.clear(); }
   const scrollers = same ? [...st.querySelectorAll(".inner-scroll")].map(e => e.scrollTop) : [];
   const hscroll = same ? [...st.querySelectorAll("[data-hs]")].map(e => e.scrollLeft) : [];
-  st.className = "stage" + (mode === "orig" ? " original" : "");
+  const cls = "stage" + (mode === "orig" ? " original" : "");
+  // a value being turned changes the picture that is there (patchParts, dom.js); everything else draws it anew
+  const turned = inHand && same && st._html !== undefined && st.classList.contains("original") === (mode === "orig") && !(stageSection() === "flyout" && st.dataset.flysub !== (flySub || ""));
+  if (!turned) st.className = cls;
   // a custom seekbar colour shows on every seekbar, not only on its own screen
   st.style.setProperty("--seek-1", V("morphe_seekbar_custom_color") ? String(V("morphe_seekbar_custom_color_primary") || "") : "");
   // the Player menu: switching between the menu and one of its sheets plays like a user opening it
   const flyFrom = same && stageSection() === "flyout" && st.dataset.flysub !== undefined ? { sub: st.dataset.flysub || "", html: st.querySelector(".inner-scroll")?.outerHTML, top: st.querySelector(".inner-scroll")?.scrollTop || 0 } : null;
   // greying is a mark pass (see paint): set after a style read, .fixed7 played its opacity transition and
   // every redraw faded the greyed parts (times, seekbar, Cast): Player icon style
-  const swapFrom = same ? slotParts(st) : null, moveFrom = same ? movable(st) : null;
-  const src = scene(); st._scene = src; // (what it was drawn from: commitAnswer compares)
-  paint(st, src.replace(/background:#0f0f0f/g, "background:var(--yt-bg,#0f0f0f)"), markFixed, fillFingers, stage => {
+  const swapFrom = same && !turned ? slotParts(st) : null, moveFrom = same && !turned ? movable(st) : null;
+  const src = scene(), html = src.replace(/background:#0f0f0f/g, "background:var(--yt-bg,#0f0f0f)"), was = st._html; st._scene = src; st._html = html; // (what it was drawn from: commitAnswer compares)
+  if (turned) { if (was !== html && patchParts(st, was, html).length) { markFixed(st); fillFingers(st); } }
+  else paint(st, html, noteParts, markFixed, fillFingers, stage => {
     // Set the final height before paint flushes styles for the transition.
     const root = stage.firstElementChild;
     if (root && !ownHeight(root)) root.style.height = SCENE_H + "px";
   });
-  fitRows(st, same);
+  fitRows(st, same); if (!SCN[selected]) endNote(selected, selected && V(selected));
   if (stageSection() === "flyout") { st.dataset.flysub = flySub || ""; if (flyFrom && flyFrom.html && flyFrom.sub !== (flySub || "")) flyTransition(st, flyFrom, flySub || ""); }
   else delete st.dataset.flysub; // (New draws several screens in one stage: no sheet slides out of another one)
   st.querySelectorAll(".inner-scroll").forEach((e, i) => { if (scrollers[i]) e.scrollTop = scrollers[i]; });
@@ -404,7 +409,7 @@ function renderStage() {
   // a part the selected setting just added but that is no part of its own (the action buttons of Feed card
   // layout's longest option) is scrolled into the preview, or the change happens below its edge unseen
   const fo = selected && st.querySelector(`[data-focus="${selected}"]`);
-  if (fo) { const sc = fo.closest(".inner-scroll"); if (sc) { const r = fo.getBoundingClientRect(), b = sc.getBoundingClientRect(); if (r.top < b.top + 4 || r.bottom > b.bottom - 4) sc.scrollTo({ top: sc.scrollTop + (r.top + r.height / 2) - (b.top + b.height / 2), behavior: "smooth" }); } }
+  if (fo) { const sc = fo.closest(".inner-scroll"); if (sc) { const r = pxRect(fo), b = pxRect(sc); if (r.top < b.top + 4 || r.bottom > b.bottom - 4) sc.scrollTo({ top: sc.scrollTop + (r.top + r.height / 2) - (b.top + b.height / 2), behavior: "smooth" }); } }
 }
 // A part that takes another part's place (Swap Create button with Notifications button: the navigation bar's middle
 // button and the top bar's button trade Create and Notifications) turns into it where it stands: the old icon fades and
@@ -412,15 +417,15 @@ function renderStage() {
 // The parts are known by sharing a setting in data-also (C's also) on the same spot, under another data-k.
 const SLOT_MS = 240;
 function slotParts(st) {
-  const s = st.getBoundingClientRect(), out = [];
-  st.querySelectorAll(".c[data-also]").forEach(e => { const r = e.getBoundingClientRect(); if (r.width < 2 || e.classList.contains("leaving")) return;
+  const s = pxRect(st), out = [];
+  st.querySelectorAll(".c[data-also]").forEach(e => { const r = pxRect(e); if (r.width < 2 || e.classList.contains("leaving")) return;
     out.push({ k: e.dataset.k, also: e.dataset.also.split(" "), x: r.left - s.left, y: r.top - s.top, w: r.width, h: r.height, html: e.outerHTML }); });
   return out;
 }
 function slotSwap(st, before) {
-  const s = st.getBoundingClientRect();
+  const s = pxRect(st);
   st.querySelectorAll(".c[data-also]").forEach(e => {
-    const r = e.getBoundingClientRect(); if (r.width < 2) return;
+    const r = pxRect(e); if (r.width < 2) return;
     const x = r.left - s.left, y = r.top - s.top, also = e.dataset.also.split(" ");
     const old = before.find(o => o.k !== e.dataset.k && o.also.some(a => also.includes(a)) && Math.abs(o.x + o.w / 2 - (x + r.width / 2)) < 12 && Math.abs(o.y + o.h / 2 - (y + r.height / 2)) < 12);
     if (!old || st.querySelector(`.c[data-k="${old.k}"]`)?.getClientRects().length) return; // (only a part that is gone was replaced)
@@ -439,9 +444,9 @@ function slotSwap(st, before) {
 const BAR_MOVE = { duration: 420, easing: "cubic-bezier(.3,0,.1,1)", fill: "backwards" };
 const iconOf = e => e.querySelector("svg, .av") || e;
 function movable(st) {
-  const out = new Map(), s = st.getBoundingClientRect();
+  const out = new Map(), s = pxRect(st);
   st.querySelectorAll(".pbtn, .ntab").forEach(b => { const e = b.closest(".c[data-k]"); if (!e || e.classList.contains("leaving")) return;
-    const r = iconOf(e).getBoundingClientRect(); if (r.width > 2) out.set(e.dataset.k, { x: r.left + r.width / 2 - s.left, y: r.top + r.height / 2 - s.top, e }); });
+    const r = pxRect(iconOf(e)); if (r.width > 2) out.set(e.dataset.k, { x: r.left + r.width / 2 - s.left, y: r.top + r.height / 2 - s.top, e }); });
   return out;
 }
 function barMove(st, was) {

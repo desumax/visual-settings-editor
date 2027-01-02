@@ -2,12 +2,13 @@
 // Off / On comparison animations: the kit (scen, the canvas, phones, finger, captions helpers).
 import "./plan-framing.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { $ } from "../dom.js";
+import { $, keepParts, makePart, noteRoom, placeNote } from "../dom.js";
 import { cssNum } from "../motion.js";
 import { A, ART, I, NEEDS, NEG_WORD, PREF, V, clock, esc, selected, shown } from "../core.js";
 import { PARTS } from "../parts.js";
-import { PLAN_FADE, PLAN_FADE_LOW, PLAN_FRAMING, PLAN_PILLS, PLAN_UNDER } from "./plan-framing.js";
+import { PLAN_FADE, PLAN_FADE_LOW, PLAN_FRAMING, PLAN_NEAR, PLAN_PILLS, PLAN_UNDER } from "./plan-framing.js";
 import { inVersion } from "./version.js";
+import { scLive } from "./section-order.js";
 
 // ------------------------------------------------------------------ scenario animations (standard canvas)
 // Every scenario uses the same frame: fade the preview to black (220 ms), caption top-left with the
@@ -25,7 +26,7 @@ const SCN_KNOWS = {};
 const scen = (section, keys, fn) => keys.split(/\s+/).forEach(k => { A["morphe_" + k] = { section, kind: "scenario" }; SCN["morphe_" + k] = fn; });
 // Device illustration. Content that depends on orientation goes in .dv-video (the player area)
 // and .dv-below (the page under the player); CSS lays both out for .port and .land, so a
-// scenario can rotate the phone with rotate() and nothing ends up covering anything else.
+// scenario can turn the phone with turnTo() (fullscreen.js) and nothing ends up covering anything else.
 const DEV_SIZE = { port: [92, 172], land: [190, 108], duo: [206, 186] };
 // Two phones side by side (stock on the left, the setting on the right), scaled together as one.
 // sides: [[value, label], [value, label]] from duoValues, so the words and sides match the card's toggle
@@ -57,22 +58,21 @@ const duo7 = (left, right, sides = [[false, "Off"], [true, "On"]]) => `<div clas
 // with the turn. Message pills stay in the part that is shown (devBand, keepPillIn, pillOffText).
 // The stories are listed here, by setting, not at each story: one list, one place to add or take out.
 // Never a story that swipes whole Shorts (.sv7): the swipe is the story, top to bottom.
-// Not for stories that turn the phone with turn() / turnTo() (their slot is sized for the whole phone);
-// rotate() is fine.
 const CROP_CUT = cssNum("--crop-cut"), CROP_FADE = cssNum("--crop-fade"); // --cut7 and --fade7 of a portrait phone (preview.css take them from base.css)
 // a story whose phone keeps more of its lower half: a shorter cut (Remove viewer discretion
 // dialog, its messages even lower, under the dialog)
 // the same for parts that reached into the fade (Nov 29 17:11, found by the faded rule once it allowed 2 px)
 // (Download post images: its messages in the black part under the post)
 // (Search within channel: less of its bottom faded)
-const CROP_CUT_OF = { morphe_post_image_download: 16, morphe_animate_search_cursor: 16, morphe_hide_status_bar_avoid_cutout: 16, morphe_custom_branding_icon: 16, morphe_channel_search: 20, morphe_remove_viewer_discretion_dialog: 20, morphe_dearrow_connection_toast: 24, morphe_hide_comments_none_yet: 24, morphe_custom_filter: 38, morphe_override_youtube_music_buttons: 38 };
+const CROP_CUT_OF = { morphe_post_image_download: 16, morphe_animate_search_cursor: 16, morphe_hide_status_bar_avoid_cutout: 16, morphe_custom_branding_icon: 16, morphe_channel_search: 20, morphe_remove_viewer_discretion_dialog: 20, morphe_dearrow_connection_toast: 24, morphe_hide_comments_none_yet: 24, morphe_custom_filter: 38, morphe_override_youtube_music_buttons: 38, morphe_caption_channel_memory: 66, morphe_bilingual_caption_channel_memory: 66, morphe_ignore_audio_focus: 26 };
 const cropCut = dev => (dev && +dev.dataset.cut) || CROP_CUT;
 // The animation engine's decisions (an experimental engine, not in this repo: docs/ARCHITECTURE.md), each
 // switched on only once it is approved side by side with today. framing: an upright pair's fade comes
 // from PLAN_FRAMING (generated from what each story draws) instead of CROP7 and CROP_CUT_OF; its depth is
 // picked at the preview's own size (planCut, in fitDev). pills: in a pair of faded or landscape phones, the
 // outcome pills PLAN_PILLS names go under their phone, one per phone (pillsUnder, below).
-const ENGINE = { framing: false, pills: false, pillsAll: false, film: false }; // film: every round plays as the first (the review films show one later round)
+// near: the stories PLAN_NEAR names are seen from near (nearStory, below).
+const ENGINE = { framing: false, pills: false, pillsAll: false, near: true, film: false }; // film: every round plays as the first (the review films show one later round)
 // The stories whose engine framing and pills are approved and drawn that way for good (review of Dec 12, step enginedec12).
 const ENGINE_ON = new Set(["morphe_copy_select_text", "morphe_live_chat_translate_copy_button"]);
 const framed = k => ENGINE.framing || ENGINE_ON.has(k), piled = k => ENGINE.pills || ENGINE_ON.has(k);
@@ -82,7 +82,7 @@ const DEEP_GAIN = 1.15; // how much larger a fade deeper than today's must draw 
 // phones are never the price (Show in picture-in-picture and Show connection error alerts: "this reduces
 // the size of the preview phones, forbidden"; it was .88, from the Dec 2 verdicts on labels beside the phones)
 const TOP_COST = 1;
-const planOf = orient => scKey && framed(scKey) && orient === "port" && PLAN_FRAMING[scKey] || null;
+const planOf = orient => scLook && framed(scLook) && orient === "port" && PLAN_FRAMING[scLook] || null;
 const CROP7 = {};
 ("hide_artist_cards hide_channel_buttons hide_get_premium_button hide_handle hide_help_feedback_menu "
   + "hide_history_shelf hide_image_shelf hide_invite_to_message_card hide_latest_videos_button "
@@ -96,13 +96,15 @@ const CROP7 = {};
   + "fix_status_bar_layout spoof_app_version theme_color_change_foreground custom_filter bypass_ambient_mode_restrictions "
   + "enhanced_ambient_mode_dim_while_scrolling fix_transcript hide_comments_preview_comment_cards sanitize_comments_highlighted_search_links "
   + "hide_shorts_channel hide_shorts_history hide_shorts_notifications hide_shorts_search hide_shorts_subscriptions "
-  + "autoplay_control disable_playlist_autoplay do_not_remember_loop_video "
+  + "autoplay_control autoplay_mode disable_playlist_autoplay do_not_remember_loop_video "
   + "seek_notification_media_prev_next notification_media_prev_next "
   + "vot_enabled dearrow_connection_toast "
   + "restore_original_titles playlist_wide_drag_handles post_image_download open_channel_of_live_avatar "
-  + "fullscreen_video_scale_button_fullscreen_only disable_rolling_number_animations "
+  + "fullscreen_video_scale_button fullscreen_video_scale_button_mode fullscreen_video_scale_button_fullscreen_only disable_rolling_number_animations "
+  + "caption_channel_memory bilingual_caption_channel_memory ignore_audio_focus feed_shorts_duration "
+  + "remember_live_stream_position disable_playback_speed_music "
   + "comment_search copy_select_text remove_viewer_discretion_dialog channel_search custom_branding_icon custom_branding_name").split(" ").forEach(k => CROP7["morphe_" + k] = "top");
-("queue_type hide_ask_gemini_button hide_sync_button download_force_4k auto_translate_additional_languages "
+("queue_type hide_ask_gemini_button hide_sync_button download_force_4k hide_premium_video_quality auto_translate_additional_languages "
   + "live_chat_translate "
   + "live_chat_translate_bold live_chat_translate_use_color live_chat_translate_copy_button hide_live_chat_donators_bar "
   + "hide_live_chat_scroll_to_bottom_button hide_live_chat_tooltips hide_shorts_video_description "
@@ -115,8 +117,11 @@ const CROP7 = {};
 // Show Ghost mode button: the player and its quick controls are at the top; the lower half (Up next) fades, so the phones
 // are drawn larger and the black above and below them is used (New tab review)
 CROP7.morphe_ghost_play_player_button = "top"; CROP_CUT_OF.morphe_ghost_play_player_button = 20;
+// Show Playback speed button: the button is at the player's bottom and the speed menu under it: the top half of the picture fades
+CROP7.morphe_playback_speed_button = CROP7.morphe_playback_speed_dialog_button = CROP7.morphe_playback_speed_button_cycle = "bot";
+CROP_CUT_OF.morphe_playback_speed_button = CROP_CUT_OF.morphe_playback_speed_dialog_button = CROP_CUT_OF.morphe_playback_speed_button_cycle = 20;
 const SEEK_ZOOM_CUT = 50;
-("replay_video_button replay_video_seconds replay_video_slow_seconds replay_video_speed replay_video_swipe hide_in_this_video_button "
+("cast_ad_free_read_ahead replay_video_button replay_video_seconds replay_video_slow_seconds replay_video_speed replay_video_swipe hide_in_this_video_button "
   + "hide_auto_generated_chapters disable_haptic_feedback_chapters smooth_seekbar").split(" ").forEach(k => { CROP7["morphe_" + k] = "bot"; CROP_CUT_OF["morphe_" + k] = SEEK_ZOOM_CUT; });
 // A portrait phone that shows only its player (under it, nothing but the plain grey rows of playerArea) has nothing
 // to show below the video: it is cut under the player and fades out there, as the hand-picked crops above are
@@ -141,7 +146,15 @@ function autoCrop(root) {
   cut7.forEach(dev => { dev.style.transition = ""; });
 }
 let scKey = null; // the setting whose comparison is being drawn (playScenario), for its phones' crop
-function setScKey(v) { return (scKey = v); } // set from another file
+// A list that Morphe made of a few switches plays the stories of those switches. What a phone, its pills, its hand and its
+// length are looked up by (the lists by setting here, plan-framing.js, SCN_HOLD, and the story's own code: toldInside,
+// turnsPhone) belongs to the story that plays, so it is found under that switch: found under the list's own name there was
+// nothing, and Show timed comments drew its sentences and its black pills over each other (Max, Dec 31: "animations are
+// broken"). STORY_OF: the list, and which switch's story its pair plays, from the left and the right value.
+const STORY_OF = {};
+const storyOf = (k, left, right) => (STORY_OF[k] ? "morphe_" + STORY_OF[k](left, right) : k);
+let scLook = null; // the setting whose story draws the comparison: the list's own name, or the switch's (storyOf)
+function setScKey(v, look = v) { scLook = look; return (scKey = v); } // set from another file
 // ------------------------------------------------------------------ parts that follow the user's settings
 // A part of YouTube's screen that one of Morphe's settings hides, drawn in a story's phone (a toolbar button, the
 // navigation bar, a Short's Share button, the seekbar). It follows the settings the user has already changed, as the
@@ -172,8 +185,8 @@ function part7(keys, html, keep, lend) {
 const cropOf = dev => !dev || !dev.classList.contains("crop7") ? "" : dev.classList.contains("cbot7") ? "bot" : "top";
 // the part of a phone that is shown, top to bottom in its own px: all of it, or the part a crop keeps
 // (without the fade, so a message there reads in full)
-function devBand(dev) {
-  const H = dev.clientHeight, c = dev.classList.contains("port") ? cropOf(dev) : "";
+function devBand(dev, wide = false) { // (wide: a phone on its side counts too, for the camera)
+  const H = dev.clientHeight, c = wide || dev.classList.contains("port") ? cropOf(dev) : "";
   const cut = cropCut(dev);
   return c === "top" ? [0, H - cut - CROP_FADE] : c === "bot" ? [cut + CROP_FADE, H] : [0, H];
 }
@@ -183,22 +196,22 @@ function devBand(dev) {
 // FINGER_SCALE: a story whose hand still reads too big next to what it touches (Rolling
 // number animations 20% smaller, Open system share sheet 10% smaller); every phone of that story uses it.
 const FINGER_K = .3, FINGER_SCALE = { morphe_disable_rolling_number_animations: .8, morphe_open_system_share_sheet: .9, morphe_playlist_wide_drag_handles: .8, morphe_channel_search: .8, morphe_feed_thumbnail_scrub: .8 }; // (Widen playlist drag handles, Search within channel and Scrub thumbnails to preview 20% smaller)
-const fingerSize = (w, h, k = FINGER_SCALE[scKey] || 1) => (Math.min(40, Math.min(w, h) * FINGER_K) * k).toFixed(1) + "px";
+const fingerSize = (w, h, k = FINGER_SCALE[scLook] || 1) => (Math.min(40, Math.min(w, h) * FINGER_K) * k).toFixed(1) + "px";
 function device(orient, inner, extra = "", crop) {
   // a story that names its phone's crop keeps it; otherwise the engine's plan (when on) or the lists above
   const pf = crop === undefined ? planOf(orient) : null;
-  if (crop === undefined) crop = pf ? (pf.max >= MIN_CUT ? pf.end : "") : scKey && CROP7[scKey];
-  const [w, h] = DEV_SIZE[orient], c = crop === true ? "top" : crop || "", cut = c && (pf ? pf.max : CROP_CUT_OF[scKey]);
+  if (crop === undefined) crop = pf ? (pf.max >= MIN_CUT ? pf.end : "") : scLook && CROP7[scLook];
+  const [w, h] = DEV_SIZE[orient], c = crop === true ? "top" : crop || "", cut = c && (pf ? pf.max : CROP_CUT_OF[scLook]);
   // (room for two lines when a planned pill is long: it wraps inside its phone's width)
   // (ENGINE.pillsAll, for review sheets only: every pill of every story goes under its phone, whole and upright phones too)
-  const pu = ENGINE.pillsAll && scKey ? " pu7 pa7 pu72" : scKey && piled(scKey) && PLAN_PILLS[scKey] ? " pu7" + (PLAN_PILLS[scKey].some(t => t.length > PILL_LINE) ? " pu72" : "") : scKey && piled(scKey) && PLAN_FADE[scKey] ? " pf7d" : "";
+  const pu = ENGINE.pillsAll && scLook ? " pu7 pa7 pu72" : scLook && piled(scLook) && PLAN_PILLS[scLook] ? " pu7" + (PLAN_PILLS[scLook].some(t => t.length > PILL_LINE) ? " pu72" : "") : scLook && piled(scLook) && PLAN_FADE[scLook] ? " pf7d" : "";
   // a story that shows its own pill under its phone (toast7) has that room from the first frame, so the words under the
   // phone never sit behind the pill (Disable pinch-to-zoom gesture: "cannot happen")
-  const pr = scKey && PLAN_UNDER[scKey] ? " pr7" + (PLAN_UNDER[scKey].some(t => t.length > PILL_LINE) ? " pr72" : "") : "";
+  const pr = scLook && PLAN_UNDER[scLook] ? " pr7" + (PLAN_UNDER[scLook].some(t => t.length > PILL_LINE) ? " pr72" : "") : "";
   // with the engine's pills on, every info pill inside a phone is black with the edge, like the ones under it
   // (Copy video title: "title copied" should have an outline)
-  const pe = scKey && piled(scKey) ? " pe7" : "";
-  return `<div class="dev ${orient}${c ? ` crop7 c${c}7` : ""}${pu}${pr}${pe}" style="width:${w}px;height:${h}px;--fz7:${fingerSize(w, h)};${cut ? `--cut7:${cut}px;` : ""}${extra}" data-fk="${FINGER_SCALE[scKey] || 1}"${cut ? ` data-cut="${cut}"` : ""}${pf ? ` data-plan="${scKey}"` : ""}${pu || pr ? ` data-pills="${scKey}"` : ""}><div class="waves l"></div><div class="waves r"></div>${inner}<div class="finger" id="scFinger">${I("gesture")}</div></div>`;
+  const pe = scLook && piled(scLook) ? " pe7" : "";
+  return `<div class="dev ${orient}${c ? ` crop7 c${c}7` : ""}${pu}${pr}${pe}" style="width:${w}px;height:${h}px;--fz7:${fingerSize(w, h)};${cut ? `--cut7:${cut}px;` : ""}${extra}" data-fk="${FINGER_SCALE[scLook] || 1}"${cut ? ` data-cut="${cut}"` : ""}${pf ? ` data-plan="${scLook}"` : ""}${pu || pr ? ` data-pills="${scLook}"` : ""}><div class="waves l"></div><div class="waves r"></div>${inner}<div class="finger" id="scFinger">${I("gesture")}</div></div>`;
 }
 // Engine pills (ENGINE.pills): a phone drawn with .pu7 has room under it (the CSS reserves it while the phone
 // is faded or landscape, so the pair's layout counts it), and a pill the plan names that appears in it is shown
@@ -382,17 +395,16 @@ new MutationObserver(ms => {
 }).observe(document.getElementById("canvas") || document.body, { childList: true, subtree: true });
 const playerArea = (i, overlay = "") => `<div class="dv-video" style="background:${ART[i]}">${overlay}</div><div class="dv-below"><i></i><i></i><i></i></div>`;
 function setOrient(dev, orient) { const [w, h] = DEV_SIZE[orient]; dev.classList.remove("port", "land"); dev.classList.add(orient); dev.style.width = w + "px"; dev.style.height = h + "px"; dev.style.setProperty("--fz7", fingerSize(w, h, +dev.dataset.fk || 1)); }
-// in a pair, a phone changing shape re-lays out the pair, and everything glides there (see fitDev)
-function rotate(dev, orient) { const g = dev.closest(".duo7.gen"); if (g) { g._turn = true; g._was = g._was || pairSnap(g); } setOrient(dev, orient); fitDevSoon(orient); }
 // Performance: a phone turning and its caption changing in the same step, or both phones
 // changing at the same moment, re-lay out the pair once, at the end of that step and before it is drawn,
 // instead of once per change (each one measured the whole pair again). While a comparison is being
 // drawn nothing is laid out until both phones are there (draw lays them out once at its end).
 let fitQueue = null, scDrawing = false;
 function setScDrawing(v) { return (scDrawing = v); } // set from another file
+function fitQueued() { const q = fitQueue; if (!q) return; fitQueue = null; fitDev(q.orient); q.after.forEach(f => f()); }
 function fitDevSoon(orient, after) {
   if (scDrawing) return;
-  if (!fitQueue) { fitQueue = { orient, after: [] }; queueMicrotask(() => { const q = fitQueue; fitQueue = null; fitDev(q.orient); q.after.forEach(f => f()); }); }
+  if (!fitQueue) { fitQueue = { orient, after: [] }; queueMicrotask(fitQueued); }
   else if (orient) fitQueue.orient = orient;
   if (after) fitQueue.after.push(after);
 }
@@ -410,7 +422,10 @@ function fitScale(w, h, pair) {
   // a pair reaches as close to the bottom as the labels sit to the top (4 px; the canvas padding), nothing more under it
   // (a phone on its own keeps its old room: its box is drawn 6 px taller than the phone, and reached the progress line)
   const availW = canvas.clientWidth - 6 - t, availH = canvas.clientHeight - (canvas.querySelector(".cap") ? 30 : 6) - (foot && foot.textContent.trim() ? foot.querySelector(".fp7") ? 36 : 24 : 0) - (sit && (sit.offsetHeight || !pair) ? sit.offsetHeight + 4 : 0) - 2 - t;
-  return Math.max(.35, Math.min(3, availW / (w + 2 + t), availH / (h + (pair ? 0 : 2) + t)));
+  const at = free => Math.max(.35, Math.min(3, availW / (w + 2 + t), (availH - free) / (h + (pair ? 0 : 2) + t))), sc = at(0);
+  // (a number that has a note of where it stops counting, dom.js ENDS, keeps the note's line free under the pair at every
+  // value, so the note lies on no phone and nothing changes its size as it comes)
+  return pair ? at(noteRoom(selected, w * sc)) : sc;
 }
 // The pair is measured, not estimated: an invisible copy with every transition switched off shows
 // the final size of everything in it (a phone that is still turning, a caption that wraps to more
@@ -428,7 +443,7 @@ function measurePair(gen) {
   // (a phone's classes too: a cropped phone, crop7, is shorter; a story after one with the same labels took
   // its size and cut its phones, found by the animation check in CI, Nov 30)
   // and its cut: the same classes with a deeper cut are shorter again (engine sheet, Dec 2)
-  // While turnInPair rotates the old drawing, its slot already occupies the destination size.
+  // While turn() (fullscreen.js) rotates the phone, its slot already occupies the destination size.
   const slots = [...gen.querySelectorAll(".side")].map(s => [s.style.width, s.style.height, s.style.paddingBottom].join("/"));
   const key = [devs.map(d => d.style.width + "x" + d.style.height + " " + d.className + " " + (d.dataset.cut || "")).join(), [...gen.querySelectorAll(":scope > .dl7 > span")].map(cap).join("|"),
     [...gen.querySelectorAll(":scope > .dl7 > .sf7")].map(cap).join("|"), gen.style.getPropertyValue("--dsc"), gen.querySelectorAll(".ask7").length, gen.parentElement.clientWidth, slots.join(), fontRound].join("#");
@@ -488,7 +503,7 @@ function finalCapPlaces(gen) {
 function glideCap(gen, cap, from, to) {
   if (cap._gliding) { cap._gliding.remove(); }
   const g = cap.cloneNode(true); g.className = "sf7 glide7"; cap._gliding = g; g._to = to;
-  const px = v => parseFloat(v) || 0, t0 = performance.now(), duration = pairMs;
+  const px = v => parseFloat(v) || 0, t0 = now7(), duration = pairMs;
   g.style.cssText = `position:absolute;margin:0;min-width:0;pointer-events:none;z-index:2;text-align:center;left:calc(50% + ${from.x}px);top:${from.y}px;width:${from.w}px;font-size:${from.fs};line-height:${from.lh}`;
   gen.appendChild(g); cap.style.opacity = "0";
   const lerp = (a, b, e) => a + (b - a) * e;
@@ -506,7 +521,7 @@ function glideCap(gen, cap, from, to) {
     // out of its old place and into the new one: it never crosses over (or hides behind) the phones
     // that are growing past it at mid-move
     g.style.opacity = String(e < .5 ? Math.max(0, 1 - 3 * e) : Math.max(0, (e - .65) / .35));
-    if (t < 1) requestAnimationFrame(step);
+    if (t < 1) frame7(step);
     else { g.remove(); cap.style.opacity = ""; cap._gliding = null; cap._pos = inPair(gen, cap); }
   };
   step(t0); // step queues its own next frame
@@ -516,7 +531,29 @@ function glideCap(gen, cap, from, to) {
 const pairParts = gen => [...gen.querySelectorAll(":scope > .dl7 > span, :scope > .dl7 > .side")];
 function pairSnap(gen) {
   const G = gen.getBoundingClientRect(), k = G.width / (gen.offsetWidth || 1) || 1;
-  return pairParts(gen).map(el => { const r = el.getBoundingClientRect(); return [el, (r.left + r.width / 2 - (G.left + G.width / 2)) / k, (r.top + r.height / 2 - G.top) / k]; });
+  return pairParts(gen).map(el => { const r = el.getBoundingClientRect(); return [el, (r.left + r.width / 2 - (G.left + G.width / 2)) / k, (r.top + r.height / 2 - G.top) / k, textNow(el, k)]; });
+}
+// how large a text is drawn on screen (k: the pair's scale now)
+const textNow = (el, k) => { const c = getComputedStyle(el); return parseFloat(c.fontSize) * k * (parseFloat(c.scale) || 1); };
+// Words keep their size on screen when a phone turns, and are a little larger once the phones lie on their side (Max, Jan 2,
+// Show video scale button: "the font becomes even smaller as it transitions to landscape which makes no sense because
+// there's more space...if anything it should slightly scale up"). The pair is drawn smaller then, to hold two wide phones,
+// and its labels and pills, sized once for the scale it began at (--dsc), shrank with it, in every story that turns a phone.
+// Now --dsc follows the pair at each turn; only in a pair with both phones on their side is the text larger.
+const LAND_TEXT = 1.1;
+const landText = gen => { const d = scTurns ? [...gen.querySelectorAll(".side > .dev")] : []; return d.length && d.every(e => (e._to || (e.classList.contains("land") ? "land" : "port")) === "land") ? LAND_TEXT : 1; };
+// The text goes from the size it had on screen to its new one while the pair's scale moves: at each step what the pair's scale
+// does to it is taken out, on the scale's own clock and curve, so it goes straight from the one to the other.
+function textGlide(gen, was, sc) {
+  const lab = was.find(([el, , , f]) => f && el.matches(".dl7 > span") && el.isConnected); if (!lab) return;
+  const r = lab[3] / (parseFloat(getComputedStyle(lab[0]).fontSize) * sc); // (its old size, in new ones)
+  const run = gen.getAnimations().find(a => a.transitionProperty === "scale"), from = run ? parseFloat(run.effect.getKeyframes()[0].scale) || sc : sc, T = run ? run.effect.getTiming() : { duration: pairMs, delay: 0, easing: "cubic-bezier(.4,0,.2,1)" };
+  if (Math.abs(r - 1) < .01 && Math.abs(from / sc - 1) < .01) return;
+  const steps = [...Array(17).keys()].map(i => { const t = i / 16; return +((r + (1 - r) * t) * sc / (from + (sc - from) * t)).toFixed(4); });
+  const go = (el, frames) => { el.getAnimations().filter(a => a.id === "textglide").forEach(a => a.cancel()); el.animate(frames, { id: "textglide", duration: T.duration, delay: T.delay, easing: T.easing, fill: "backwards" }); };
+  gen.querySelectorAll(":scope > .dl7 > span").forEach(el => go(el, steps.map(k => ({ scale: String(k) }))));
+  // (a pill is placed by its own transform, so its words change size instead)
+  gen.querySelectorAll(".toastin, .badge7, .side > .t7u:not([data-probe])").forEach(el => { const fs = parseFloat(getComputedStyle(el).fontSize); go(el, steps.map(k => ({ fontSize: (fs * k).toFixed(3) + "px" }))); });
 }
 // Whenever the pair re-lays out (a phone turning, a caption growing), its final layout lands at once
 // and every label and phone glides from where it was drawn to its new place, on the pair's own curve
@@ -663,6 +700,10 @@ function growLabels(gen, sc, canvas) {
 function layPick(gen, S) {
   let pick = S.side >= Math.max(S.row, S.column) * 1.04 ? "side" : S.row >= S.column || scTurns ? "row" : "column";
   if (S.top >= S[pick] * 1.06) pick = "top";
+  // A story that turns its phones has its labels on top from its start unless that costs the phones more than the 10 % a
+  // running story changes its layout for (fitDev): on their side two phones have room for labels nowhere else, so labels that
+  // began beside them went up in the middle of the turn, in the first round alone (Show video scale button, Dec 31)
+  if (scTurns && S.top * 1.1 >= S[pick]) pick = "top";
   // with the engine on, labels beside two phones side by side give way to labels on top, and the pair pays
   // for it in size (the verdicts, Dec 2: Restore original titles and Search comments looked awkward)
   if (pick !== "column" && pick !== "top" && [...gen.querySelectorAll(".dev[data-plan], .dev.pu7")].some(d => framed(d.dataset.plan || d.dataset.pills)) && S.top >= S[pick] * TOP_COST) pick = "top";
@@ -681,8 +722,8 @@ function fitDev(orient) {
   const canvas = $("canvas"), box = canvas.querySelector(".scbox"), gen = box && box.querySelector(".duo7.gen");
   if (gen) { // the two phones sit side by side or stacked, whichever lets them be drawn larger
     // the pair's first moments (its own setup calls, the first caption) settle without animating
-    if (!gen.dataset.fit) gen.dataset.fit = String(performance.now());
-    const first = performance.now() - Number(gen.dataset.fit) < 250, resized = canvasResized && !first; canvasResized = false;
+    if (!gen.dataset.fit) gen.dataset.fit = String(now7());
+    const first = now7() - Number(gen.dataset.fit) < 250, resized = canvasResized && !first; canvasResized = false;
     // where everything was drawn before this change (a turning phone measures it before it reshapes)
     const turning = gen._turn, wasParts = first ? null : gen._was || pairSnap(gen); gen._turn = false; gen._was = null;
     if (first) gen.style.transition = "none"; // a new pair appears at its size; only later changes animate
@@ -693,17 +734,19 @@ function fitDev(orient) {
     // a new round of the same comparison starts in the layout the last round ended in (see below): the
     // labels are then sized for that layout, not for the best one (Nov 24 round 4: sized for the best,
     // they stuck out of the preview for the first moment of a round in six comparisons)
+    // (not for a story that turns its phones: it ends with them on their side, in a layout that made them a third smaller at the
+    // start of the next round, Niconico comments in portrait; layPick gives every round of it the same one)
     // (only a layout from an earlier round's pair: a pair's own first calls, made while it is still being
     // drawn, used to fix its layout for good: Nov 24, eight comparisons began with labels beside the phones)
-    const memoLay = first && !resized && pairMemo && pairMemo.gen !== gen && pairMemo.k === scPlaying && pairMemo.size === canvas.clientWidth + "x" + canvas.clientHeight ? pairMemo.lay : null;
+    const memoLay = first && !resized && !scTurns && pairMemo && pairMemo.gen !== gen && pairMemo.k === scPlaying && pairMemo.size === canvas.clientWidth + "x" + canvas.clientHeight ? pairMemo.lay : null;
     const LAY_WH = { side: "sideWH", row: "rowWH", column: "colWH", top: "topWH" };
     let settledLay = null;
-    if (first || resized) {
+    if (first || resized || turning) {
       const f = (wh) => wh ? fitScale(wh[0], wh[1], true) : 0;
       // labels sized for one layout: the pair's dsc follows that layout's scale until it settles
       const conv = (m, L) => { for (let n = 0; n < 6; n++) {
         const best = L ? f(m[LAY_WH[L]]) : scTurns ? Math.max(f(m.rowWH), f(m.sideWH), f(m.topWH)) : Math.max(f(m.rowWH), f(m.colWH), f(m.sideWH), f(m.topWH)), was = parseFloat(gen.style.getPropertyValue("--dsc")) || 0;
-        gen.style.setProperty("--dsc", best.toFixed(3)); if (Math.abs(best - was) < .005) break;
+        const dsc = best / landText(gen); gen.style.setProperty("--dsc", dsc.toFixed(3)); if (Math.abs(dsc - was) < .005) break;
         m = measurePair(gen);
       } return m; };
       // the layout is chosen with the labels sized for the largest one, and the labels are then sized for the layout
@@ -718,13 +761,14 @@ function fitDev(orient) {
       // the cut is planned again once the labels have their real size: planned with the labels at the starting
       // scale, the pair measured taller than it is drawn, and the fade went deeper than the phones needed
       // (Play next in queue type: 9 px of black under the pair)
-      const cuts = () => [...gen.querySelectorAll(".side > .dev")].map(d => d.dataset.cut || "").join();
-      planCut(gen); settle(); const c1 = cuts(); if (!gen.querySelector(".dev.pu7, .dev.pr7")) { planCut(gen); if (cuts() !== c1) settle(); }
+      if (turning && !first && !resized) settle(); // (a turn keeps the cuts: fullscreen.js turn glides them)
+      else { const cuts = () => [...gen.querySelectorAll(".side > .dev")].map(d => d.dataset.cut || "").join();
+      planCut(gen); settle(); const c1 = cuts(); if (!gen.querySelector(".dev.pu7, .dev.pr7")) { planCut(gen); if (cuts() !== c1) settle(); } }
     }
     const { rowWH, colWH, sideWH, topWH } = measurePair(gen);
     const row = fitScale(rowWH[0], rowWH[1], true), col = fitScale(colWH[0], colWH[1], true), side = sideWH ? fitScale(sideWH[0], sideWH[1], true) : 0, top = fitScale(topWH[0], topWH[1], true);
     const S = { side, row, column: col, top }, WH = { side: sideWH, row: rowWH, column: colWH, top: topWH };
-    let pick = settledLay && S[settledLay] ? settledLay : layPick(gen, S);
+    let pick = settledLay && S[settledLay] && (first || resized) ? settledLay : layPick(gen, S);
     // a new round of the same comparison starts in the layout the last round ended in (Show
     // only in fullscreen flashed its labels beside the phones at each restart, before the turn put them
     // back on top): every round looks the same, and only a real change (another preview size) re-picks
@@ -760,10 +804,10 @@ function fitDev(orient) {
     // (the next layout of the pair goes back to the usual glide)
     if (gen._trTurn && gen.style.transition === gen._trTurn) gen.style.transition = ""; gen._trTurn = null;
     if (turning && !first && curSc && Math.abs(sc - curSc) / curSc > .15) gen.style.transition = gen._trTurn = sc < curSc ? "scale .3s var(--ease)" : "scale .3s var(--ease) .2s";
-    gen.style.scale = sc.toFixed(3); if (first || resized || !gen.style.getPropertyValue("--dsc")) gen.style.setProperty("--dsc", sc.toFixed(3));
+    gen.style.scale = sc.toFixed(3); if (first || resized || turning || !gen.style.getPropertyValue("--dsc")) gen.style.setProperty("--dsc", (sc / landText(gen)).toFixed(3));
     const grown = growLabels(gen, sc, canvas);
     fitDuoText(gen);
-    pairGlide(gen, wasParts);
+    pairGlide(gen, wasParts); if (turning && !first) textGlide(gen, wasParts, sc);
     if (before) { const ends = finalCapPlaces(gen); caps.forEach((c, i) => glideCap(gen, c, before[i], ends[i])); }
     // the other phone turning a moment later changes where the captions end: retarget them
     else if (caps.some(c => c._gliding)) { const ends = finalCapPlaces(gen); caps.forEach((c, i) => { if (c._gliding) c._gliding._to = ends[i]; }); }
@@ -785,6 +829,7 @@ function fitDev(orient) {
       // evened out by what is drawn (the labels stand a little above the pair's box, the captions end a little inside it)
       if (spare > 2 && first) { const c = canvas.getBoundingClientRect(), k = c.height / canvas.offsetHeight || 1, els = [...gen.querySelectorAll(".dev, .dl7 > span, .dl7 > .sf7")].filter(e => e.offsetWidth).map(e => e.getBoundingClientRect());
         if (els.length) { const up = Math.min(...els.map(e => e.top)) - c.top, down = c.top + (gen._mtH - parseFloat(getComputedStyle(canvas).paddingBottom)) * k - Math.max(...els.map(e => e.bottom)); const fix = (down - up) / 2 / k; gen._mtFix = fix; mt = Math.max(0, mt + fix); box.style.marginTop = mt.toFixed(1) + "px"; } } }
+    placeNote();
     if (first) { box.style.transition = "none"; void gen.offsetWidth; gen.style.transition = ""; box.style.transition = ""; }
     footUnder(canvas, box, gen, sc, h);
     return;
@@ -878,20 +923,27 @@ function buzz(dev, on) {
   // the real vibration first, so it lands on the same frame as the tremble below
   // the phone itself vibrates only while haptics are on for the setting (its toggle on On); the
   // drawn tremble still shows on the side that vibrates
-  if (on && !(selected && /haptic/.test(selected) && V(selected))) try { navigator.vibrate && navigator.vibrate(BUZZ_MS); } catch { /* not supported */ }
+  if (on && !(selected && /haptic/.test(selected) && V(selected)) && !replay) try { navigator.vibrate && navigator.vibrate(BUZZ_MS); } catch { /* not supported */ }
   const host = dev;
   host.querySelectorAll(".vib7").forEach(e => e.remove());
   host.insertAdjacentHTML("beforeend", `<div class="vib7 ${on ? "on" : "off"}">${I(on ? "vibration" : "phone7")}</div>`);
   const ic = host.querySelector(".vib7");
-  clock.after("steps", on ? 650 : 750, () => ic.classList.add("out")); clock.after("steps", 1000, () => ic.remove());
+  later(() => ic.classList.add("out"), on ? 650 : 750); later(() => ic.remove(), 1000);
   if (!on) return;
   dev.classList.remove("buzz"); void dev.offsetWidth; dev.classList.add("buzz");
   dev.querySelectorAll(".waves").forEach(w => { w.classList.remove("go"); void w.offsetWidth; w.classList.add("go"); });
 }
 // steps belong to the scenario that scheduled them; a replaced scenario never runs its leftover steps
 // a sub-step inside a comparison step (not slowed down again); it belongs to the same pass
-const later = (fn, ms) => clock.after("steps", ms, fn);
-const atNow = (ms, f, side) => clock.after("steps", ms * scStretch, () => { const p = scSide; scSide = side; try { f(); } finally { scSide = p; } });
+// (stepping: a step is running, so what it measures is for the story's own drawing: nearScreen, below)
+let stepping = 0;
+const inStep = f => { stepping++; try { return f(); } finally { stepping--; } };
+const later = (f, ms) => { const fn = () => inStep(f); return replay ? replay.due.push({ t: replay.at + ms, fn }) : clock.after("steps", ms, fn); };
+// The story's own time, and its next frame (a part it moves by hand). Never the page's own requestAnimationFrame and
+// performance.now: a pass that is drawn again for a wheel's new value goes on at the moment it had reached (replayPass)
+const now7 = () => replay ? replay.t0 + replay.at : performance.now();
+const frame7 = fn => replay ? replay.frames.push(fn) : clock.life("steps").frame(fn);
+const atNow = (ms, f, side) => later(() => { const p = scSide; scSide = side; try { f(); } finally { scSide = p; } }, ms * scStretch);
 // While a comparison is being drawn its steps are collected (scCollect) and then started together, with
 // any idle lead-in trimmed: the first thing that happens comes at most LEAD_MS after the phones appear,
 // in every story, whatever times it was written with (an 0.8 s wait with nothing moving read as lag).
@@ -912,16 +964,89 @@ const at = (ms, f) => { if (scCollect) { scCollect.push([ms, f, scSide]); return
 const KEEP = () => {};
 // steps due at the same moment (the two phones' turns, say) run in one timer, in the order they were
 // written, so their layout work is done once for both (see fitDevSoon)
-function startCollected(list) {
+// still: the two phones look the same and nothing moves on them. Then the first step comes within a second, whatever wait the
+// story wrote and however slowly it plays (Max, Dec 31, Action button labels: "speed the animation, beginning delay is too
+// long": 0.9 s written, 1.44 s seen; nine in ten stories began sooner). All steps move up together: their own pace stays
+const STILL_MAX_MS = 1000;
+// wait: ms the whole story starts later (a close-up that has to be there before the change: nearStory)
+function startCollected(list, still = false, wait = 0) {
   // a story that turns its phone keeps a 300 ms lead: a turn started while the pair is still settling into
   // place left a phone cut by the edge of the preview (animcheck phone-clipped, round 137)
   const lead = list.length ? Math.max(0, Math.min(...list.map(x => x[0])) - (scTurns ? Math.max(300, OPEN_LEAD_MS) : liveRedraw ? LEAD_MS : OPEN_LEAD_MS)) : 0, due = new Map();
-  list.forEach(([ms, f, side]) => { const t = ms - lead; if (!due.has(t)) due.set(t, []); due.get(t).push([f, side]); });
-  due.forEach((steps, t) => clock.after("steps", t * scStretch, () => steps.forEach(([f, side]) => {
+  const real = list.filter(x => x[1] !== KEEP).map(x => x[0]), cut = still && real.length ? Math.max(0, Math.min(...real) - lead - STILL_MAX_MS / scStretch) : 0;
+  list.forEach(([ms, f, side]) => { const t = Math.max(0, ms - lead - cut) + wait; if (!due.has(t)) due.set(t, []); due.get(t).push([f, side]); });
+  due.forEach((steps, t) => later(() => steps.forEach(([f, side]) => {
     const p = scSide; scSide = side;
     try { f(); } catch (e) { setTimeout(() => { throw e; }); } finally { scSide = p; }
-  })));
+  }), t * scStretch));
 }
+// ---------- A pass that goes on with another value (Max, Dec 31, Tint: "needs to update live as the preview animation is
+// running ... rotating the wheel or pressing it resets the animation to start"). A story draws its phones and books its
+// steps from the value it is given, so the pass is drawn again with the new value and brought, before anything is painted,
+// to the moment the old one had reached: the steps due by then run in their order, and what each of them set moving is
+// moved on by the time that has passed since. The steps still to come wait for the rest of their time. No story knows of it.
+// A story that follows the finger by itself asks live7(): true while its wheel turns, and it draws where its parts stand
+// (liveGlide, nicoFlow), so nothing of it is run through again. OWN_CLOCK: the id of a motion that is timed by a clock of
+// its story's own; filmNow: that clock.
+let replay = null; // { t0: when the pass began, at: how far into it the replay is, due: steps, frames: next frames, stands: live7 was asked }
+const OWN_CLOCK = "own7", filmNow = () => performance.now();
+// ownMove: starts such a motion. While a wheel turns, the one that is running there already goes on as it is: ended and begun
+// again at every value, the browser drew the part anew each time and the feed behind Tint flickered (Max, Jan 1)
+function ownMove(el, frames, o) {
+  const says = JSON.stringify([frames, o.duration]), on = replay && [...replay.own].find(a => a.effect.target === el && a._says === says);
+  if (on) { replay.own.delete(on); return on; }
+  const a = el.animate(frames, { ...o, id: OWN_CLOCK, iterations: Infinity }); a._says = says; return a;
+}
+const live7 = () => { if (!scLive) return false; if (replay) replay.stands = true; return true; };
+let stood = false; // whether the story last replayed was such a one
+let hushed = false; // (nothing flashes for the parts a replay changes: the page's observers hear of them right after it)
+const replaying = () => replay;
+const REPLAY_FRAME = 1000 / 60;
+// draw: draws the pass and books its steps; box: where; ms: how far the pass had come
+// ms Infinity: a pass of its own that is there at once as it ends (an option picked in a picture seen from near, playScenario)
+const REPLAY_END = 900; // (what its last step sets moving has arrived by then)
+function replayPass(box, ms, draw) { box.querySelectorAll(".dev").forEach(d => d._whole && d._whole()); return keepParts(box, () => replayOn(box, ms, draw)); }
+function replayOn(box, ms, draw) {
+  // (still7: what the parts were doing ends, and they take their first look without easing to it; a flash plays on)
+  const own = new Set(); // (motions on their own clock, until the story asks for them again: ownMove)
+  box.classList.add("still7"); box.getAnimations({ subtree: true }).forEach(a => { if (a.id === OWN_CLOCK) own.add(a); else if (a.id !== "flash7") a.cancel(); });
+  const born = new Map(), before = new Set(box.getAnimations({ subtree: true }));
+  const fresh = ms === Infinity, me = replay = { t0: fresh ? performance.now() : performance.now() - ms, at: 0, due: [], frames: [], stands: false, fresh, own };
+  hushed = true;
+  // everything moving is brought to moment t; what began since the last call began at the moment the replay is at
+  // (what a motion does as it ends, a word fading out and its successor in, is done as the replay passes that end, and what it
+  // begins began then: left to the browser it came a frame after the replay, and a name being typed went blank at every letter)
+  const move = t => {
+    for (const a of box.getAnimations({ subtree: true })) {
+      if (before.has(a) || a.id === OWN_CLOCK || me.stands && !(a instanceof CSSAnimation)) continue;
+      if (!born.has(a)) born.set(a, me.at); a.currentTime = (t - born.get(a)) * a.playbackRate;
+      const then = a.onfinish, end = born.get(a) + a.effect.getComputedTiming().endTime / a.playbackRate; if (!then || t < end) continue;
+      a.onfinish = null; then.call(a); box.getAnimations({ subtree: true }).forEach(n => { if (!before.has(n) && !born.has(n)) born.set(n, end); });
+      return move(t); // (what is moving is another list now)
+    }
+    me.at = t;
+  };
+  const frames = () => { const l = me.frames; me.frames = []; l.forEach(f => f(now7())); };
+  try {
+    if (draw() === false) return false;
+    if (fresh) { ms = Math.max(0, ...me.due.map(d => d.t)) + REPLAY_END; me.t0 -= ms; }
+    void box.offsetWidth; box.classList.remove("still7");
+    if (me.stands) { move(ms); ms = 0; return true; }
+    for (;;) {
+      let n = -1; me.due.forEach((d, i) => { if (d.t <= ms && (n < 0 || d.t < me.due[n].t)) n = i; }); if (n < 0) break;
+      const [d] = me.due.splice(n, 1);
+      if (me.frames.length && d.t - me.at > REPLAY_FRAME) { move(me.at + REPLAY_FRAME); frames(); } // (the frame after the last step, which often only starts something)
+      move(Math.max(me.at, d.t)); frames(); d.fn(); fitQueued();
+    }
+    if (me.frames.length && ms - me.at > REPLAY_FRAME) { move(me.at + REPLAY_FRAME); frames(); }
+    move(ms); frames(); fitQueued(); move(ms); return true;
+  } finally {
+    box.classList.remove("still7"); own.forEach(a => a.cancel()); stood = me.stands; replay = null; queueMicrotask(() => { hushed = false; });
+    me.due.sort((a, b) => a.t - b.t).forEach(d => clock.after("steps", Math.max(0, d.t - ms), d.fn)); me.frames.forEach(f => clock.life("steps").frame(f));
+  }
+}
+// (the new value's words must not send the pair to another layout under the finger)
+function pairKeep() { if (pairMemo) pairMemo = { ...pairMemo, k: scPlaying, gen: null }; }
 // One way for every finger to arrive (stage demos, phone stories, the tutorial): it fades in where
 // it lands ("a fade in, rather than a pop in", for every animation). A hidden finger
 // is first put in its place with transitions off: a finger just made or just reset had no drawn
@@ -959,20 +1084,164 @@ function haptic(eventLabel, script) {
     return "";
   };
 }
+// ---------- Close up: the whole phone first, then the camera goes near what the setting changes (Max, Dec 31: "this kind of new
+// zoom animation for comparisons is REALLY nice. Plant that inside our animation engine"). Two ways in: a story draws its
+// phone's content through zoom7 and calls goNear7 itself, or PLAN_NEAR (plan-framing.js, generated) names it and nearStory
+// does both for it, whatever the story draws and however it was written
+const zoom7 = inner => `<div class="zm7" style="position:absolute;inset:0;transform-origin:0 0">${inner}</div>`;
+const NEAR_EASE = "cubic-bezier(.4,0,.2,1)", NEAR_MS = 750, NEAR_MAX = 3, NEAR_FILL = .5; // (at most this near, the part filling this share of the phone)
+// where the drawing goes for its point x, y to be in the middle of what the phone shows (a faded end left out), never past its edges
+function nearPlace(dev, near, x, y) {
+  const W = dev.clientWidth, H = dev.clientHeight, [y0, y1] = devBand(dev, true), into = (v, size, mid) => Math.min(0, Math.max(size * (1 - near), mid - v * near));
+  return `translate(${into(x, W, W / 2)}px,${into(y, H, (y0 + y1) / 2)}px) scale(${near})`;
+}
+// a part's box in the phone's own px, whatever the camera does now; on both phones of a pair together, so they show the same
+// place (a selector, or a function asked for each phone's own part; an element is on one phone only)
+function nearBox(dev, part) {
+  const one = part instanceof Element, devs = one ? [] : [...(dev.closest(".duo7") || dev).querySelectorAll(".dev")], b = { l: 1e9, t: 1e9, r: -1e9, b: -1e9 };
+  (devs.length ? devs : [dev]).forEach(d => {
+    const z = d.querySelector(".zm7"), e = one ? part : z && (typeof part === "string" ? z.querySelector(part) : part(d)), r = e && e.getBoundingClientRect(); if (!r || !z || !(r.width || r.height)) return;
+    const o = z.getBoundingClientRect(), k = o.width / z.offsetWidth || 1;
+    b.l = Math.min(b.l, (r.left - o.left) / k); b.r = Math.max(b.r, (r.right - o.left) / k); b.t = Math.min(b.t, (r.top - o.top) / k); b.b = Math.max(b.b, (r.bottom - o.top) / k);
+  });
+  return b.r < b.l ? null : b;
+}
+// ---------- The camera stays where it is (Max, Jan 1: "the zoom animation restarts when options are selected, this is to be globally
+// forbidden. in this scenario, the UI item changes in the zoomed in state without doing the animation again, unless the user leaves
+// and returns ... This applies to related settings too": Glass style, then Tint). It goes near once. Every pass after that, a later
+// round, another option or another setting with the same picture, starts where it stands (nearStory) and only moves on to what it
+// has to show elsewhere. Another picture, or none, and the next one is seen whole first again (forgetNear)
+// steady: { k: whose setting it went near for, near, x, y: shares of the phone, look: its picture as the pass began }
+let steady = null, passLook = null, passFrom = null; // (passFrom: what steady was as the pass being played began)
+const forgetNear = () => { steady = passFrom = null; };
+// what a phone shows: how many parts it has of each kind. ALIKE: this much the same is the same picture, whatever its values changed
+const ALIKE = .75;
+function lookOf(dev) {
+  const m = new Map(); dev.querySelectorAll(":not(.finger):not(.zm7):not(.zf7)").forEach(e => { if (e.ownerSVGElement) return; const n = e.nodeName + "." + (e.getAttribute("class") || "").replace(/ .*/, ""); m.set(n, (m.get(n) || 0) + 1); });
+  return { shape: dev.className.replace(/ ?(buzz|turned)/g, ""), m };
+}
+function samePicture(a, b) {
+  if (!a || !b || a.shape !== b.shape) return false; let same = 0, all = 0;
+  for (const n of new Set([...a.m.keys(), ...b.m.keys()])) { const x = a.m.get(n) || 0, y = b.m.get(n) || 0; same += Math.min(x, y); all += Math.max(x, y); }
+  return same / all >= ALIKE;
+}
+// goNear7(box, t, near, x, y, ms): near is how many times larger; x, y the point of the screen that comes to the middle.
+// goNear7(box, t, near, part, ms): the part itself, an element or its selector (then where it is on both phones); near 0 is as
+// near as makes it fill half of the phone. Or a function giving the part on the phone it is asked for, when the camera goes
+function goNear7(box, t, near, x, y, ms) {
+  const dev = box.querySelector(".dev"), part = typeof x === "number" ? null : x, d = (part ? y : ms) || NEAR_MS, i = dev._camera = (dev._camera || 0) + 1;
+  at(t, () => {
+    let n = near; const z = dev.querySelector(".zm7"), held = dev._held;
+    if (part) {
+      const b = nearBox(dev, part); if (!b) return; // (not on this screen: the phone stays as it is)
+      const [y0, y1] = devBand(dev, true);
+      n = n || Math.max(1, Math.min(NEAR_MAX, NEAR_FILL * dev.clientWidth / (b.r - b.l || 1), NEAR_FILL * (y1 - y0) / (b.b - b.t || 1))); x = (b.l + b.r) / 2; y = (b.t + b.b) / 2;
+      // (near already, and the part in the picture, whatever it has become: the camera does not follow it)
+      if (held && held.same) { const m = new DOMMatrix(z.style.transform), l = b.l * m.a + m.e, r = b.r * m.a + m.e, top = b.t * m.a + m.f, low = b.b * m.a + m.f; if (l > -1 && r < dev.clientWidth + 1 && top > y0 - 1 && low < y1 + 1) return; }
+    }
+    if (held && i < dev._camera && z._near > n + .01) return; // (only on the way to a nearer place, where it stands already)
+    goTo(dev, n, x, y, d * scStretch);
+  });
+}
+// the camera itself. The hand's layer (.zf7, nearScreen) goes with the drawing and the hand gets smaller by as much, so it stays
+// its own size on the part it points at, at every moment on the way
+function goTo(dev, near, x, y, ms) {
+  const z = dev.querySelector(".zm7"), hands = dev.querySelector(":scope > .zf7"), to = near === 1 ? "none" : nearPlace(dev, near, x, y);
+  for (const e of [z, hands]) if (e) { e.style.transition = ms ? `transform ${ms}ms ${NEAR_EASE}` : "none"; e.style.transform = to; }
+  z._near = near; steady = near === 1 ? null : { k: (scPlaying || "").split("=")[0], near, x: x / dev.clientWidth, y: y / dev.clientHeight, look: passLook };
+  if (!hands) return;
+  const from = hands._near || 1, n = 12, steps = Array.from({ length: n + 1 }, (_, i) => ({ scale: 1 / (from + (near - from) * i / n) }));
+  hands._near = near;
+  hands.querySelectorAll(".finger").forEach(f => { f.style.scale = 1 / near; if (ms) f.animate(steps, { duration: ms, easing: NEAR_EASE }); });
+}
+// A phone of any story made ready for the camera: what it draws goes into .zm7, its hands into .zf7 over it, and its pills,
+// vibration marks and edge waves stay the phone's own (enlarged, a pill was a banner across it). The story goes on
+// talking to its phone as if nothing was between: what it adds later lands in the right layer, and while one of its steps
+// runs the phone measures as the enlarged drawing, so a place worked out from two boxes is in the phone's own px as before
+const NEAR_STAYS = ".waves, .vib7, .t7, " + CLEAR_SEL, trueRect = e => Element.prototype.getBoundingClientRect.call(e);
+function nearScreen(dev) {
+  const own = [...dev.childNodes], z = document.createElement("div"), hands = document.createElement("div");
+  z.className = "zm7"; z.style.cssText = "position:absolute;inset:0;transform-origin:0 0";
+  hands.className = "zf7"; hands.style.cssText = "position:absolute;inset:0;transform-origin:0 0;pointer-events:none;z-index:30";
+  const homeOf = n => n.nodeType !== 1 ? z : n.matches(".finger") ? hands : n.matches(NEAR_STAYS) ? dev : z;
+  let last = null; // what the story added last (it asks its phone for it)
+  dev.append(z, hands);
+  own.forEach(n => { const h = homeOf(n); if (h !== dev) h.append(n); });
+  const add = (n, first) => { const h = homeOf(n); if (h === hands) n.style.scale = 1 / (hands._near || 1); Element.prototype[first ? "prepend" : "append"].call(h, n); if (!first) last = n; return n; };
+  dev.append = (...ns) => ns.forEach(n => add(typeof n === "string" ? document.createTextNode(n) : n));
+  dev.appendChild = n => add(n);
+  dev.insertAdjacentHTML = (where, html) => {
+    if (!/^(beforeend|afterbegin)$/i.test(where)) return Element.prototype.insertAdjacentHTML.call(dev, where, html);
+    const t = document.createElement("template"), first = /^afterbegin$/i.test(where); t.innerHTML = html;
+    const ns = [...t.content.childNodes].map(makePart); (first ? ns.reverse() : ns).forEach(n => add(n, first));
+  };
+  // (the phone as its story drew it, for a pass that goes on with another value: replayPass)
+  dev._whole = () => {
+    for (const p of ["append", "appendChild", "insertAdjacentHTML", "lastElementChild", "getBoundingClientRect", "_whole"]) delete dev[p];
+    [z, hands].forEach(e => e.replaceWith(...e.childNodes));
+  };
+  Object.defineProperty(dev, "lastElementChild", { configurable: true, get: () => last && last.isConnected ? last : z.lastElementChild });
+  dev.getBoundingClientRect = () => {
+    const d = trueRect(dev); if (!stepping || !hands._near || hands._near === 1 && !z.getAnimations().length) return d;
+    const o = trueRect(z), k = o.width / z.offsetWidth || 1;
+    return new DOMRect(o.left - dev.clientLeft * k, o.top - dev.clientTop * k, dev.offsetWidth * k, dev.offsetHeight * k);
+  };
+}
+// The story being drawn as PLAN_NEAR has it: { t, near, x, y, ms, wait }. t: when the camera goes (ms after the phones appear);
+// x, y: shares of the phone's screen; wait: how much later the story itself starts, so its change is not over before the
+// camera is there. Both phones and every choice go to the same place, and it stays there (steady, above). Only a story that
+// begins somewhere else (NEAR_LATE) is seen whole again before its next round (slot, real ms).
+// Not for a story that has its own camera, or that turns the phone. Returns the wait.
+// (not: the choices of a list that play somewhere else on the phone: v, the one on the right phone)
+const nearPlan = (k, v) => { const p = ENGINE.near && PLAN_NEAR[k]; return p && !(p.not || []).includes(String(v)) ? p : null; }, NEAR_BACK = 600, NEAR_LATE = 600;
+function nearStory(box, k, v, slot, mine = k) { // k: whose story it is (storyOf); v: the right phone's value; mine: the setting it is played for
+  const p = nearPlan(k, v), devs = [...box.querySelectorAll(".dev")], own = devs.filter(d => d._camera), late = !!p && p.t > NEAR_LATE;
+  if (!devs.length) return 0;
+  passLook = lookOf(devs[0]);
+  // (a pass that goes on with another value began where it began)
+  const from = replay && !replay.fresh && !replay.stands ? passFrom : (passFrom = liveRedraw || !late && steady && samePicture(steady.look, passLook) ? steady : null);
+  const hold = d => { if (!from) return; d._held = { same: from.k === mine }; goTo(d, from.near, from.x * d.clientWidth, from.y * d.clientHeight, 0); };
+  if (own.length) { own.forEach(hold); if (!from) steady = null; return 0; }
+  if (!p || scTurns || box.querySelector(".zm7")) { steady = null; return 0; }
+  devs.forEach(nearScreen); if (!from) steady = null; devs.forEach(hold);
+  const go = (near, ms) => devs.forEach(d => { if (d.isConnected) goTo(d, near, p.x * d.clientWidth, p.y * d.clientHeight, ms); });
+  if (liveRedraw || replay && replay.stands) { go(p.near, 0); return 0; }
+  later(() => go(p.near, (p.ms || NEAR_MS) * scStretch), p.t * scStretch);
+  if (late && !(replay && replay.fresh)) later(() => go(1, NEAR_BACK), slot - NEAR_BACK - 100);
+  return from ? 0 : p.wait || 0;
+}
+// where parts are drawn in z, in z's own pixels, whatever their phone is scaled to (the box round them all)
+function in7(z, ...els) {
+  const o = z.getBoundingClientRect(), k = z.offsetWidth / o.width || 1, rs = els.flat().map(e => e.getBoundingClientRect()), x = Math.min(...rs.map(r => r.left)), y = Math.min(...rs.map(r => r.top));
+  return { x: (x - o.left) * k, y: (y - o.top) * k, w: (Math.max(...rs.map(r => r.right)) - x) * k, h: (Math.max(...rs.map(r => r.bottom)) - y) * k };
+}
+// What a story is about to change has a blue ring from its first frame, so the eye is there before the change is (Max, Dec 31,
+// Reduce button spacing: "add a blue highlight to the bar"). els: the parts it goes round; until: when it has gone
+function ring7(box, els, until) {
+  const z = box.querySelector(".dev .zm7"), r = in7(z, ...els), W = z.offsetWidth, x = Math.max(1, r.x - 1.5), right = Math.min(W - 1, r.x + r.w + 1.5);
+  z.insertAdjacentHTML("beforeend", `<i class="ring7" style="position:absolute;left:${x}px;top:${r.y - 1.5}px;width:${right - x}px;height:${r.h + 3}px;box-sizing:border-box;border:.8px solid #3ea6ff;border-radius:${Math.min(4, r.h / 2)}px;pointer-events:none"></i>`);
+  const e = z.lastElementChild, d = until * scStretch;
+  at(0, () => { e.animate([{ opacity: 1 }, { opacity: .35, offset: .3 }, { opacity: 1, offset: .6 }, { opacity: 1, offset: .8 }, { opacity: 0 }], { duration: d, easing: "ease-in-out", fill: "forwards" }); });
+}
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 export {
   AWAY,
+  CROP7,
+  CROP_CUT_OF,
+  CROP_FADE,
   DEV_SIZE,
   ENGINE,
   KEEP,
   MOVE_MS,
+  NEAR_EASE,
   SCN,
   SCN_HOLD,
   SCN_KNOWS,
   SCN_TURNS,
   SC_FADE,
   SC_HOLD,
+  STORY_OF,
   at,
   autoCrop,
   buzz,
@@ -982,24 +1251,39 @@ export {
   devScale,
   device,
   duo7,
+  filmNow,
   fingerShow,
   fingerTo,
   fitDev,
-  fitScale,
   footPill,
+  forgetNear,
+  frame7,
+  goNear7,
   haptic,
+  hushed,
   inPair,
   labAttr,
   later,
+  live7,
+  liveRedraw,
+  lookOf,
   miniSeek,
   miniTime,
   miniVideo,
   moveEase,
+  nearPlan,
+  nearStory,
+  now7,
+  ownMove,
+  pairKeep,
   pairPill,
   pairSnap,
   part7,
   playerArea,
-  rotate,
+  replayPass,
+  replaying,
+  ring7,
+  samePicture,
   scAgain,
   scCollect,
   scKey,
@@ -1022,12 +1306,17 @@ export {
   setScTurns,
   situation,
   startCollected,
+  steady,
   storyKey,
+  storyOf,
   tapF,
   toldInside,
+  trueRect,
   turnsPhone,
+  zoom7,
 };
 expose({
+  ALIKE: () => ALIKE,
   AWAY: () => AWAY,
   BUZZ_MS: () => BUZZ_MS,
   CLEAR_SEL: () => CLEAR_SEL,
@@ -1046,14 +1335,25 @@ expose({
   KEEP: () => KEEP,
   LAB_EDGE: () => LAB_EDGE,
   LAB_MAX: () => LAB_MAX,
+  LAND_TEXT: () => LAND_TEXT,
   LEAD_MS: () => LEAD_MS,
   MIN_CUT: () => MIN_CUT,
   MOVE_MS: () => MOVE_MS,
+  NEAR_BACK: () => NEAR_BACK,
+  NEAR_EASE: () => NEAR_EASE,
+  NEAR_FILL: () => NEAR_FILL,
+  NEAR_LATE: () => NEAR_LATE,
+  NEAR_MAX: () => NEAR_MAX,
+  NEAR_MS: () => NEAR_MS,
+  NEAR_STAYS: () => NEAR_STAYS,
   OPEN_LEAD_MS: () => OPEN_LEAD_MS,
+  OWN_CLOCK: () => OWN_CLOCK,
   PAIR_MEMO: () => PAIR_MEMO,
   PILL_LINE: () => PILL_LINE,
   PILL_SEL: () => PILL_SEL,
   PLAYER_ONLY_KEEP: () => PLAYER_ONLY_KEEP,
+  REPLAY_END: () => REPLAY_END,
+  REPLAY_FRAME: () => REPLAY_FRAME,
   SCN: () => SCN,
   SCN_HOLD: () => SCN_HOLD,
   SCN_KNOWS: () => SCN_KNOWS,
@@ -1062,6 +1362,8 @@ expose({
   SC_HOLD: () => SC_HOLD,
   SEEK_ZOOM_CUT: () => SEEK_ZOOM_CUT,
   SLACK_PX: () => SLACK_PX,
+  STILL_MAX_MS: () => STILL_MAX_MS,
+  STORY_OF: () => STORY_OF,
   TITLE_PX: () => TITLE_PX,
   TOP_COST: () => TOP_COST,
   absOff: () => absOff,
@@ -1076,6 +1378,7 @@ expose({
   devScale: () => devScale,
   device: () => device,
   duo7: () => duo7,
+  filmNow: () => filmNow,
   finalCapPlaces: () => finalCapPlaces,
   fingerShow: () => fingerShow,
   fingerSize: () => fingerSize,
@@ -1084,31 +1387,50 @@ expose({
   fitDevSoon: () => fitDevSoon,
   fitDuoText: () => fitDuoText,
   fitQueue: () => fitQueue,
+  fitQueued: () => fitQueued,
   fitScale: () => fitScale,
   fontRound: () => fontRound,
   footPill: () => footPill,
   footUnder: () => footUnder,
+  forgetNear: () => forgetNear,
+  frame7: () => frame7,
   framed: () => framed,
   glideCap: () => glideCap,
+  goNear7: () => goNear7,
+  goTo: () => goTo,
   growLabels: () => growLabels,
   haptic: () => haptic,
   hapticGate: () => hapticGate,
   hapticGates: () => hapticGates,
   hidBehind: () => hidBehind,
+  hushed: () => hushed,
+  in7: () => in7,
   inPair: () => inPair,
+  inStep: () => inStep,
   keepToday: () => keepToday,
   labAttr: () => labAttr,
   labLook: () => labLook,
+  landText: () => landText,
   later: () => later,
   layPick: () => layPick,
   leaving: () => leaving,
+  live7: () => live7,
   liveRedraw: () => liveRedraw,
+  lookOf: () => lookOf,
   measurePair: () => measurePair,
   miniSeek: () => miniSeek,
   miniTime: () => miniTime,
   miniVideo: () => miniVideo,
   moveEase: () => moveEase,
+  nearBox: () => nearBox,
+  nearPlace: () => nearPlace,
+  nearPlan: () => nearPlan,
+  nearScreen: () => nearScreen,
+  nearStory: () => nearStory,
+  now7: () => now7,
+  ownMove: () => ownMove,
   pairGlide: () => pairGlide,
+  pairKeep: () => pairKeep,
   pairMemo: () => pairMemo,
   pairMs: () => pairMs,
   pairParts: () => pairParts,
@@ -1117,6 +1439,8 @@ expose({
   pairTargets: () => pairTargets,
   part7: () => part7,
   partNow: () => partNow,
+  passFrom: () => passFrom,
+  passLook: () => passLook,
   pfPlace: () => pfPlace,
   piled: () => piled,
   pillClear: () => pillClear,
@@ -1128,11 +1452,17 @@ expose({
   planCut: () => planCut,
   planOf: () => planOf,
   playerArea: () => playerArea,
-  rotate: () => rotate,
+  replay: () => replay,
+  replayOn: () => replayOn,
+  replayPass: () => replayPass,
+  replaying: () => replaying,
+  ring7: () => ring7,
+  samePicture: () => samePicture,
   scAgain: () => scAgain,
   scCollect: () => scCollect,
   scDrawing: () => scDrawing,
   scKey: () => scKey,
+  scLook: () => scLook,
   scPlaying: () => scPlaying,
   scSide: () => scSide,
   scStretch: () => scStretch,
@@ -1153,28 +1483,44 @@ expose({
   setScTurns: () => setScTurns,
   situation: () => situation,
   startCollected: () => startCollected,
+  steady: () => steady,
+  stepping: () => stepping,
+  stood: () => stood,
   storyKey: () => storyKey,
+  storyOf: () => storyOf,
   tapF: () => tapF,
+  textGlide: () => textGlide,
+  textNow: () => textNow,
   toldInside: () => toldInside,
+  trueRect: () => trueRect,
   turnsPhone: () => turnsPhone,
+  zoom7: () => zoom7,
 }, {
   canvasResized: v => (canvasResized = v),
   fingerShow: v => (fingerShow = v),
   fitQueue: v => (fitQueue = v),
   fontRound: v => (fontRound = v),
+  hushed: v => (hushed = v),
   liveRedraw: v => (liveRedraw = v),
   pairMemo: v => (pairMemo = v),
   pairMs: v => (pairMs = v),
+  passFrom: v => (passFrom = v),
+  passLook: v => (passLook = v),
   pillProbe: v => (pillProbe = v),
   pillsMatch: v => (pillsMatch = v),
+  replay: v => (replay = v),
   scAgain: v => (scAgain = v),
   scCollect: v => (scCollect = v),
   scDrawing: v => (scDrawing = v),
   scKey: v => (scKey = v),
+  scLook: v => (scLook = v),
   scPlaying: v => (scPlaying = v),
   scSide: v => (scSide = v),
   scStretch: v => (scStretch = v),
   scTold: v => (scTold = v),
   scTurns: v => (scTurns = v),
   startCollected: v => (startCollected = v),
+  steady: v => (steady = v),
+  stepping: v => (stepping = v),
+  stood: v => (stood = v),
 });

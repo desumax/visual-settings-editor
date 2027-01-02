@@ -2,7 +2,7 @@
 // Stories: the navigation bar (glass bar).
 import "./shorts.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { $ } from "../dom.js";
+import { $, pxRect } from "../dom.js";
 import { ART, C, def } from "../core.js";
 import {
   SEARCH_GAP,
@@ -19,7 +19,7 @@ import {
 import { SCN_HOLD, at, devScale, device, fingerTo, pairPill, scStretch, scen, situation, tapF } from "./kit.js";
 import { stageSection } from "./misc.js";
 import { holdAt, pageRows } from "../demos/more.js";
-import { ico7, morpheMenu7, nav7, row7, top7, ytSettings7 } from "./kit-more.js";
+import { ico7, morpheMenu7, nav7, row7, top7, upAndDown7, ytSettings7 } from "./kit-more.js";
 
 // (a button folding away, shown off or a pressed-in one leaving, already counts as gone, so the others grow as it folds)
 const folding = e => { const a = e._sizeA, k = a && a.effect && a.effect.getKeyframes(); return !!(k && k.length && k[k.length - 1].width === "0px"); };
@@ -34,7 +34,7 @@ const fitRows = (st, same) => st.querySelectorAll(".fitrow").forEach((row, i) =>
   if (!btns.length || !row.clientWidth) return;
   const cs = getComputedStyle(row), gap = parseFloat(cs.columnGap) || 0, inner = row.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
   const rest = kids.filter(e => !btns.includes(e) && !e.querySelector(":scope > .pbtn") && e.getClientRects().length);
-  const fixed = rest.reduce((a, e) => { const s = getComputedStyle(e); return a + (s.flexGrow > 0 ? 0 : e.getBoundingClientRect().width + parseFloat(s.marginRight)); }, 0);
+  const fixed = rest.reduce((a, e) => { const s = getComputedStyle(e); return a + (s.flexGrow > 0 ? 0 : pxRect(e).width + parseFloat(s.marginRight)); }, 0);
   const room = inner - fixed - gap * (btns.length + rest.length - 1), wide = btns.reduce((a, e) => a + (parseFloat(e.querySelector(":scope > .pbtn").style.width) || 40), 0);
   const v = Math.max(.2, Math.min(1, room / wide)).toFixed(3);
   const key = stageSection() + i, was = same && rowFit[key] || v; rowFit[key] = v;
@@ -82,7 +82,7 @@ const fitRows = (st, same) => st.querySelectorAll(".fitrow").forEach((row, i) =>
     // (LiquidGlassCapsule.placeSearch: laid out as without the search button, then drawn as wide as there is room beside it)
     const wide = out ? Math.min(n * bw, W - 24 - parseFloat(orb.firstElementChild.style.height) - SEARCH_GAP) : n * bw, squeeze = wide / n / bw;
     setFit(bar, { "--gbw": wide / n + "px", "--nfit": Math.min(1, bw / min).toFixed(3), width: wide + "px", ...(liquid("navigation_bar") ? { "--bsx": Math.max(.78, squeeze).toFixed(3) } : {}) });
-    const note = spacingNote(ends), old = bar.querySelector(".spnote, .edgenote"); if (old ? old.outerHTML !== note : note) { if (old) old.remove(); bar.insertAdjacentHTML("beforeend", note); }
+    const note = spacingNote(ends, labels.some(t => t)), old = bar.querySelector(".spnote, .edgenote"); if (old ? old.outerHTML !== note : note) { if (old) old.remove(); bar.insertAdjacentHTML("beforeend", note); }
   };
   setNavBar(function (plain) {
     const html = base(plain);
@@ -104,13 +104,13 @@ const fitRows = (st, same) => st.querySelectorAll(".fitrow").forEach((row, i) =>
   const watchNav = () => { const st = $("stage"); if (!st || navMo) return; navMo = new MutationObserver(ms => { const bars = new Set(); let rows = false; for (const m of ms) { if (m.type === "childList") { rows = true; continue; } const b = m.target.closest && m.target.closest(".navbar"); if (b && m.target.parentElement === b) bars.add(b); if (m.target.parentElement && m.target.parentElement.className === "lgrow" && !b) bars.add(m.target.previousElementSibling); if (m.target.parentElement && m.target.parentElement.classList.contains("fitrow")) rows = true; } bars.forEach(fitBar); if (rows) fitRows(st); }); navMo.observe(st, { attributes: true, attributeFilter: ["class"], subtree: true, childList: true }); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", watchNav); else watchNav();
 }
-def("nav", "style", "you_tab_icon hide_account_picture hide_account_picture_as_library navigation_bar_glass navigation_bar_glass_opacity navigation_bar_glass_height navigation_bar_glass_round navigation_bar_glass_width navigation_bar_glass_button_spacing navigation_bar_glass_edge navigation_bar_glass_edge_match_player navigation_bar_glass_bottom_margin move_you_button_to_toolbar liquid_glass liquid_glass_navigation_bar liquid_glass_tint_opacity");
+def("nav", "style", "you_tab_icon hide_account_picture hide_account_picture_as_library navigation_bar_glass navigation_bar_glass_opacity navigation_bar_glass_height navigation_bar_glass_round navigation_bar_glass_width navigation_bar_glass_button_spacing navigation_bar_glass_edge navigation_bar_glass_edge_match_player navigation_bar_glass_bottom_margin move_you_button_to_toolbar liquid_glass liquid_glass_navigation_bar");
 def("nav", "vis", "liquid_glass_detached_search");
 scen("nav", "disable_auto_hide_navigation_bar", (box, on) => {
   situation("Scrolling the home feed");
   // (the bar in its own size, height, bottom margin and with its search button: what slides away is the bar as it is set up)
-  box.innerHTML = device("port", `<div class="feedscroll" style="position:absolute;left:0;right:0;top:0;transition:transform 1s var(--ease)">${[0, 1, 2, 3, 4].map(i => `<div style="height:46px;margin:6px;background:${ART[i]};border-radius:4px"></div>`).join("")}</div>${nav7(undefined, true).replace(' style="', ' class="nb" style="transition:transform .35s var(--ease);')}`); // the bar shows its tab icons
-  at(300, () => { box.querySelector(".feedscroll").style.transform = "translateY(-90px)"; if (!on) box.querySelector(".nb").style.transform = "translateY(300%)"; });
+  box.innerHTML = device("port", `<div class="feedscroll" style="position:absolute;left:0;right:0;top:0;display:flow-root">${[0, 1, 2, 3, 4, 5, 6].map(i => `<div style="height:46px;margin:6px;background:${ART[i]};border-radius:4px"></div>`).join("")}</div>${nav7(undefined, true).replace(' style="', ' class="nb" style="')}`); // the bar shows its tab icons
+  upAndDown7(box.querySelector(".feedscroll"), on ? [] : [[box.querySelector(".nb"), "translateY(300%)"]]);
   return on ? "The navigation bar stays while scrolling" : "The navigation bar slides away while scrolling";
 });
 // NavigationBarPatch.useAnimatedNavigationButtons turns on YouTube's own flag 45680008 ("animated navigation

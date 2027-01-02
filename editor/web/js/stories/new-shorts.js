@@ -4,8 +4,8 @@ import "./new-feed.js"; // runs first: the files keep their old order (tools/esm
 import { expose } from "../env.js";
 import { ART, P, PREF, V, slid } from "../core.js";
 import { PARTS } from "../parts.js";
-import { KEEP, SCN_HOLD, at, device, fingerTo, scSide, scStretch, scen, tapF } from "./kit.js";
-import { LIVE_GLIDE_EASE, LIVE_GLIDE_MS, liveGlide, scLive } from "./section-order.js";
+import { KEEP, SCN_HOLD, at, device, fingerTo, live7, scSide, scStretch, scen, tapF } from "./kit.js";
+import { LIVE_GLIDE_EASE, LIVE_GLIDE_MS, liveGlide } from "./section-order.js";
 import { sheet7 } from "../demos/more.js";
 import { hidePage, ico7, item7, sheetRows, short7, shortsNav7, sv7, swipeShort7, tgt7 } from "./kit-more.js";
 import { pickedFiles } from "../list-render.js";
@@ -36,7 +36,7 @@ function likePhoto7(box, o = {}) {
     dev.insertAdjacentHTML("beforeend", `<div class="nsb7" data-part="" style="position:absolute;left:42%;top:40%;translate:-50% -50%;z-index:4">${draw(38, photo && big)}</div>`);
     const i = dev.querySelector(`.sca7 [data-part~="morphe_${PARTS.short.like}"] i`); if (i) { i.innerHTML = draw(10, photo); i.style.overflow = "visible"; }
   };
-  if (scLive) { like(); return ""; } // (the slider moves: the liked hearts stand at the size it has)
+  if (live7()) { like(); return ""; } // (the slider moves: the liked hearts stand at the size it has)
   at(0, KEEP);
   at(500, () => fingerTo(f, W * .42, H * .5));
   at(850, () => tapF(f)); at(1050, () => tapF(f));
@@ -69,7 +69,7 @@ function shortsBar7(box, key, { pct, side }) {
   const go = (a, ms, easing) => { bar.animate([a, put(to)], { duration: ms, easing }); Object.assign(bar.style, put(to)); };
   if (key === HEIGHT || key === SIDE) {
     const v = key === HEIGHT ? to.pct : to.side, g = liveGlide(key, v);
-    if (scLive) { const a = g ? g[0] : v; go(put(key === HEIGHT ? { ...to, pct: a } : { ...to, side: a }), LIVE_GLIDE_MS, LIVE_GLIDE_EASE); return ""; }
+    if (live7()) { const a = g ? g[0] : v; go(put(key === HEIGHT ? { ...to, pct: a } : { ...to, side: a }), LIVE_GLIDE_MS, LIVE_GLIDE_EASE); return ""; }
   }
   at(900, () => go(put(from), 600 * scStretch, "cubic-bezier(.4,0,.2,1)"));
   return "";

@@ -6,6 +6,7 @@ import { C, I, PREF, V, VIDEOS, av, esc, selected, slid, thumb } from "../core.j
 import { PARTS } from "../parts.js";
 import { ADDS, BTNS, inOrder, isShown } from "../btnorder.js";
 import { SCENES, SCENE_SEL } from "./shared.js";
+import { GLASS_KEY } from "./player.js";
 import { indicatorColor } from "../stories/misc.js";
 import { cssColor } from "../stories/playback.js";
 
@@ -69,33 +70,56 @@ const glassAlpha = () => { const k = "morphe_navigation_bar_glass_opacity"; retu
 
 // Liquid glass (Morphe 2.8, patches/liquidglass), over the parts that are glass already: part is its setting's ending
 const liquid = part => !!V("morphe_liquid_glass") && !!V("morphe_liquid_glass_" + part);
-const liquidTint = () => slid("morphe_liquid_glass_tint_opacity") / 100;
-const badgeTint = () => Math.min(.54, .18 + liquidTint() * .42); // (LiquidGlassBadges.drawBadge)
+const liquidTint = () => (tintNow ?? slid("morphe_liquid_glass_tint_opacity")) / 100;
+let tintNow = null; const withTint = (v, fn) => { tintNow = Number(v); try { return fn(); } finally { tintNow = null; } }; // (the story of Tint draws two of them)
+// getReadabilityTint: the least tint every glass keeps goes away with the last fifth of the slider, so 0 is quite clear
+const readTint = () => Math.min(1, liquidTint() / .2);
+const badgeTint = () => Math.min(.54, .18 * readTint() + liquidTint() * .42); // (LiquidGlassBadges.drawBadge)
 // LiquidGlassCapsule.setParams, dark style: a clear glass (the miniplayer's is frosted 5 dp, the navigation bar's not at
 // all) with a tint as strong as Tint and Glass opacity make it, a brighter rim, a sheen over its top and a soft shadow.
 // Over a Short (dark) the tint is darker and nothing is bent. The lens that bends the page at the edges, and darkens only what is
 // too bright behind the icons (contrastTint), is put over it by stage-glass.js, as bendAs says
-const bendAs = (kind, tint = 0, contrast = 0, blur = 0, more = "") => `--bend:${kind} ${Math.max(0, (contrast * Math.min(1, liquidTint() / .2) - tint) / (1 - tint)).toFixed(3)} ${blur}${more};`;
-const liquidPaint = (rim = 1, { dark = false, blur = 0 } = {}) => {
+const bendAs = (kind, tint = 0, contrast = 0, blur = 0, more = "") => `--bend:${kind} ${Math.max(0, (contrast * readTint() - tint) / (1 - tint)).toFixed(3)} ${blur}${more};`;
+// (scale: how opaque the glass is, 1 the default of a part without a slider; the bars take Glass opacity of the navigation bar)
+const liquidPaint = (rim = 1, { dark = false, blur = 0, scale = glassAlpha() * 2, kind = "bar" } = {}) => {
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v)), w = a => `rgba(255,255,255,${+(a * rim).toFixed(3)})`;
-  const strength = clamp(.65 + glassAlpha() * 2 * .45, .35, 1.85), t = liquidTint();
-  const a = dark ? clamp(Math.max(.28, t) * strength, .16, .65) : clamp(t * strength, .04, .78), see = `${blur ? `blur(${blur}px) ` : ""}saturate(1.24) brightness(.8)`;
-  return `background:linear-gradient(rgba(255,255,255,.11), rgba(255,255,255,0) 42%) rgba(${dark ? "18,20,26" : "26,28,34"},${a.toFixed(3)});backdrop-filter:${see};-webkit-backdrop-filter:${see};${dark ? "" : bendAs("bar", a, .55, blur, ` ${a.toFixed(3)} ${rim}`)}box-shadow:inset 0 0 0 1px ${w(.16)},inset 0 1.2px .8px ${w(.42)},inset 0 -1px .8px ${w(.22)},inset 0 1px 4px ${w(.16)},0 3px 10px rgba(0,0,0,${blur ? .16 : .22})`;
+  const strength = clamp(.65 + scale * .45, .35, 1.85), t = liquidTint();
+  const a = dark ? clamp(Math.max(.28, t) * strength, .16, .65) : clamp(t * strength, .04 * readTint(), .78), see = `${blur ? `blur(${blur}px) ` : ""}saturate(1.24) brightness(.8)`;
+  return `background:linear-gradient(rgba(255,255,255,.11), rgba(255,255,255,0) 42%) rgba(${dark ? "18,20,26" : "26,28,34"},${a.toFixed(3)});backdrop-filter:${see};-webkit-backdrop-filter:${see};${dark ? "" : bendAs(kind, a, .55, blur, ` ${a.toFixed(3)} ${rim}`)}box-shadow:inset 0 0 0 1px ${w(.16)},inset 0 1.2px .8px ${w(.42)},inset 0 -1px .8px ${w(.22)},inset 0 1px 4px ${w(.16)},0 3px 10px rgba(0,0,0,${blur ? .16 : .22})`;
 };
+// Glass top bar (GlassTopBarPatch), a layer behind the top bar: the feed that scrolls behind the bar, blurred 20 dp, with the
+// page's background laid over it as its Glass opacity says. It ends with an edge, or goes on 16 dp below the bar and fades out
+// over its last 28 dp (FADE_COLORS). Liquid glass is clear, bent at the bar's lower edge (LiquidGlassNavBar.drawTopBar: the
+// other edges are outside the screen), as strong as Liquid glass's own tint, and never fades
+const TOP_FADE = [[28, 1], [23.3, .96], [18.7, .84], [14, .65], [9.3, .42], [4.7, .17], [0, 0]].map(([up, a]) => `rgba(0,0,0,${a}) calc(100% - ${up}px)`).join();
+const topGlass = ({ fade = !!V("morphe_top_bar_glass_fade"), tint = slid("morphe_top_bar_glass_opacity") / 100, liq = V("morphe_glass_style") === "LIQUID" } = {}) =>
+  liq ? `inset:0;${liquidPaint(1, { scale: 7 / 9, kind: "top" })}`
+    : `inset:0 0 ${fade ? -16 : 0}px;background:color-mix(in srgb, var(--yt-bg, #0f0f0f) ${Math.round(tint * 100)}%, transparent);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);${fade ? `-webkit-mask-image:linear-gradient(${TOP_FADE});mask-image:linear-gradient(${TOP_FADE});` : ""}`;
+// (at the top of the feed the app takes the glass away: GlassTopBarPatch.setGlassBackground, null)
+document.addEventListener("scroll", e => { const g = e.target.parentElement?.querySelector(":scope > .topbar > .topglass"); if (g) g.style.opacity = e.target.scrollTop > 0 ? 1 : 0; }, true);
 // Glass player controls (GlassPlayerControlsPatch): the glass behind the player's buttons, time, quick actions and
 // SponsorBlock's skip button, null while it is off. bg is the background it is drawn over (Control buttons background
 // opacity still darkens it). Frosted: the video behind blurred 12 dp, the tint, a sheen over the top half, a thin even edge.
-// Liquid glass for the player buttons takes its place: clear, the tint (else Liquid glass's own), a stronger sheen and rim
-const GLASS_AMBIENT = "#d0697a"; // the vivid average of the sample video's picture (ART_LAKE), for the tint "Ambient"
+// Liquid glass takes its place: the video bent, not blurred, the tint mixed into it (LiquidGlassBadges.drawButton: a chosen
+// one, else Liquid glass's own dark one), and over that the light, which a tint leaves as it is. stage-glass.js draws the
+// light as the shader does (--shine, --shade); the plain one here stands in until then. The app's own dark background goes over
+// it all (GlassBackground.draw), but not on the quick actions (behind their glass) and the miniplayer (taken away)
+// The tint "Ambient": the vivid average of the picture behind, at least half as strong in colour and .8 bright
+// (VideoTint.colorOf): the lake, the town drawn while one of the glass's own settings is open (player.js), and the meadow
+// behind the heatmap and the skip button in their stories
+const glassAmbient = part => (/^(heatmap|skip_buttons)$/.test(part) && selected.endsWith(part) ? "#66cc9e" : GLASS_KEY.test(selected) ? "#cc8766" : "#ae66cc");
 // part: which of its parts is drawn, each with a switch of its own under Glass player controls and under Liquid glass
 // (GlassPlayerControlsPatch.Surface: player_buttons, miniplayer_buttons, quick_actions, skip_buttons, swipe_overlay, heatmap)
 const playerGlass = (bg = "rgba(0,0,0,.3)", { part = "player_buttons", on = V("morphe_glass_player_control_buttons") && V("morphe_glass_player_controls_" + part) !== false, lg = liquid(part), get = V } = {}) => {
   if (!on || get("morphe_hide_player_control_buttons_background")) return null;
   // (the intensity colors nothing without a tint: pressed then, it is shown on the first of the list)
-  const none = String(get("morphe_glass_player_control_buttons_tint") || "none"), pick = none === "none" && selected === "morphe_glass_player_control_buttons_tint_intensity" ? "#3EA6FF" : none, own = pick === "custom" ? cssColor(get("morphe_glass_player_control_buttons_tint_custom_color") || "#3EA6FF") : pick === "ambient" ? GLASS_AMBIENT : pick;
+  const none = String(get("morphe_glass_player_control_buttons_tint") || "none"), pick = none === "none" && selected === "morphe_glass_player_control_buttons_tint_intensity" ? "#3EA6FF" : none, own = pick === "custom" ? cssColor(get("morphe_glass_player_control_buttons_tint_custom_color") || "#3EA6FF") : pick === "ambient" ? glassAmbient(part) : pick;
   const n = Number(get("morphe_glass_player_control_buttons_tint_intensity") ?? 30), veil = c => `linear-gradient(${c}, ${c})`;
-  const tint = pick === "none" ? lg ? veil(`rgba(11,14,20,${(liquidTint() * .42).toFixed(3)})`) + "," : "" : veil(`color-mix(in srgb, ${own} ${n}%, transparent)`) + ",";
-  if (lg) return { bg: `linear-gradient(rgba(255,255,255,.16), transparent 42%),${tint}transparent`, blur: "blur(.8px) saturate(1.24)", bend: bendAs("button", 0, 0, .8), edge: "inset 0 0 0 .9px rgba(255,255,255,.3),inset 0 1px 0 rgba(255,255,255,.4),0 1px 4px rgba(0,0,0,.18)" };
+  const tint = pick === "none" ? lg && part !== "heatmap" ? veil(`rgba(11,14,20,${(liquidTint() * .42).toFixed(3)})`) + "," : "" : veil(`color-mix(in srgb, ${own} ${n}%, transparent)`) + ",";
+  if (lg) {
+    const over = /^(player|skip|swipe)_/.test(part) ? veil(bg) + "," : "", light = "linear-gradient(rgba(255,255,255,.16), transparent 42%)", edge = "inset 0 0 0 .9px rgba(255,255,255,.3),inset 0 1px 0 rgba(255,255,255,.4),0 1px 4px rgba(0,0,0,.18)";
+    return { lg, over: over || "none,", light, tint: `${tint}transparent`, bg: `${over}var(--shine, ${light}),${tint}transparent`, blur: "blur(.8px) saturate(1.24)", bend: bendAs("button", 0, 0, .8, " 0 1"), edge: `var(--shade, ${edge})`, rim: edge };
+  }
   return { bg: `linear-gradient(rgba(255,255,255,.08), transparent 50%),${tint}${bg}`, blur: "blur(12px)", edge: get("morphe_glass_player_control_buttons_edge") === false ? "none" : "inset 0 0 0 .7px rgba(255,255,255,.2)" };
 };
 const glassCss = g => `background:${g.bg};-webkit-backdrop-filter:${g.blur};backdrop-filter:${g.blur};box-shadow:${g.edge};${g.bend || ""}`;
@@ -113,8 +137,10 @@ const contentW = labels => Math.ceil(Math.max(24, ...labels.map(t => t ? textW(t
 // getCapsuleHeight: Glass navigation bar size % of the bar's 52 dp, never less than the content + 4 dp each side. Glass
 // navigation bar edge (getRimScale): the light edge drawn, or none. BOTTOM_MARGIN: room added under the capsule (0 to 48 dp)
 const glassRim = () => V("morphe_navigation_bar_glass_edge") === false ? 0 : 1;
+const glassLeast = anyLabel => (anyLabel ? 38 : 24) + 8;
+const lowestHeight = anyLabel => { const m = glassLeast(anyLabel), s = PREF[HEIGHT]?.range?.step || 5; return Math.floor((m + .499) / Math.max(52, m) * 100 / s) * s; }; // the last percentage that makes the bar no lower
 function glassShape(anyLabel, dark = false) {
-  const minH = (anyLabel ? 38 : 24) + 8, h = Math.max(minH, Math.round(Math.max(52, minH) * glassNum("height", 100) / 100));
+  const minH = glassLeast(anyLabel), h = Math.max(minH, Math.round(Math.max(52, minH) * glassNum("height", 100) / 100));
   const r = (V("morphe_navigation_bar_glass_round") ? .5 : .3) * h, lift = Math.max(0, glassNum("bottom_margin", 0));
   return { h, r, under: 10 + lift, css: `height:${h}px;border-radius:${r}px;margin-bottom:${10 + lift}px;${liquid("navigation_bar") ? liquidPaint(glassRim(), { dark }) : glassPaint(glassAlpha(), glassRim(), glassEven())}` };
 }
@@ -132,7 +158,8 @@ function glassButton(labels, W) {
 // stands still there in the app too, so the preview says which number is the last that counts
 const SPACING = "morphe_navigation_bar_glass_button_spacing";
 const EDGE = "morphe_navigation_bar_glass_edge_match_player";
-SCENE_SEL.nav = (k, prev) => glassNavOn() && [k, prev].some(x => x === SPACING || x === EDGE);
+const HEIGHT = "morphe_navigation_bar_glass_height"; // (its bar is never lower than its buttons: glassShape)
+SCENE_SEL.nav = (k, prev) => glassNavOn() && [k, prev].some(x => x === SPACING || x === EDGE || x === HEIGHT);
 // Match glass player controls edge pressed (Max, Dec 27: "doesn't seem to change anything"): the edges are about 1 dp thin, so
 // the bar's end and a button of the player are shown side by side five times as large, each with the edge it has now
 function edgeNote() {
@@ -140,9 +167,9 @@ function edgeNote() {
   const tile = (t, r, css) => `<div style="display:grid;gap:4px;justify-items:center"><div style="position:relative;width:104px;height:60px;border-radius:10px;overflow:hidden;background:linear-gradient(135deg,#1f4037,#5fb592)"><i class="ed7" style="position:absolute;left:2.6px;top:2.4px;width:80px;height:52px;box-sizing:border-box;border-radius:${r}px;zoom:5;${css}"></i></div><span>${t}</span></div>`;
   return `<div class="edgenote" style="position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);z-index:3;display:flex;gap:10px;padding:8px 10px 6px;border-radius:16px;background:#000;border:1px solid rgba(255,255,255,.35);color:#fff;font-size:12px;line-height:1.3;white-space:nowrap;pointer-events:none">${tile("Navigation bar", 10, glassPaint(glassAlpha(), glassRim(), glassEven()))}${tile("Player controls", 10, glassPaint(glassAlpha(), 1, true))}</div>`;
 }
-function spacingNote({ least, most }) {
-  if (selected !== SPACING) return edgeNote();
-  const n = glassNum("button_spacing", 48), say = n > most ? most <= least ? "No room for more spacing" : `Full width from ${most} dp` : n < least ? `Narrowest from ${least} dp` : "";
+function spacingNote({ least, most }, anyLabel) {
+  if (selected !== SPACING && selected !== HEIGHT) return edgeNote();
+  const n = glassNum("button_spacing", 48), low = lowestHeight(anyLabel), say = selected === HEIGHT ? glassNum("height", 100) < low ? `Lowest from ${low}%` : "" : n > most ? most <= least ? "No room for more spacing" : `Full width from ${most} dp` : n < least ? `Narrowest from ${least} dp` : "";
   return say && `<span class="spnote" style="position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);z-index:3;padding:4px 10px;border-radius:999px;background:#000;border:1px solid rgba(255,255,255,.35);color:#fff;font-size:12px;line-height:1.3;white-space:nowrap;pointer-events:none">${say}</span>`;
 }
 
@@ -203,13 +230,16 @@ SCENES.nav = () => {
   const glassBar = glassNavOn();
   // the page goes on under the navigation bar unless the Opaque style ends it above the bar (also under the glass capsule)
   const under = glassBar || (V("morphe_navigation_bar_style") !== "OPAQUE" && !V("morphe_hide_navigation_bar"));
+  // Glass top bar: the videos scroll behind the top bar, seen through it once they do
+  const topOn = !!V("morphe_top_bar_glass");
   return `<div style="background:#0f0f0f;height:330px;position:relative;overflow:hidden">
-    <div class="fitrow" style="display:flex;align-items:center;padding:6px 6px 6px 12px;gap:2px" data-proxy="morphe_toolbar_buttons_order">
+    <div class="topbar" style="position:relative;z-index:1${topOn ? "" : ";background:#0f0f0f"}">${topOn ? `<i class="topglass" style="position:absolute;opacity:0;${topGlass()}"></i>` : ""}
+    <div class="fitrow" style="position:relative;display:flex;align-items:center;padding:6px 6px 6px 12px;gap:2px" data-proxy="morphe_toolbar_buttons_order">
       ${C("header_logo", `<div style="display:flex;align-items:center;gap:4px"><div style="width:28px;height:20px;border-radius:6px;background:${logoTile};display:grid;place-items:center">${I("play", "ico", 'style="width:14px;height:14px"')}</div><b style="font-size:17px;letter-spacing:-.4px">${logoTxt}</b></div>`)}
       <div style="flex:1"></div>
       ${toolbarButtons(true)}
-    </div>
-    <div class="inner-scroll" style="position:absolute;left:0;right:0;top:52px;bottom:${under || V("morphe_hide_navigation_bar") ? 0 : 52}px;overflow-y:auto;scrollbar-width:none">
+    </div></div>
+    <div class="inner-scroll" style="position:absolute;left:0;right:0;top:0;padding-top:52px;bottom:${under || V("morphe_hide_navigation_bar") ? 0 : 52}px;overflow-y:auto;scrollbar-width:none">
     <div style="display:flex;gap:8px;padding:4px 12px 10px">${["All", "New to you", "Music"].map((t, i) => `<span class="chip" style="${i === 0 ? "background:#f1f1f1;color:#0f0f0f" : ""}">${t}</span>`).join("")}</div>
     ${under ? meta(1) : ""}${[7, 0, 3, 5, 2, 4].map(i => thumb(i, "border-radius:0") + meta(i % VIDEOS.length)).join("")}<div style="height:72px"></div></div>
     ${C(PARTS.app.navBar, navBar(false), { also: "disable_icon_only_navigation_buttons", style: "position:absolute;left:0;right:0;bottom:0" + (glassBar ? ";width:fit-content;margin:0 auto" : "") })}
@@ -240,15 +270,18 @@ export {
   setNavBar,
   spacingNote,
   toolbarButtons,
+  topGlass,
+  withTint,
   youIcon,
   youMoved,
 };
 expose({
   EDGE: () => EDGE,
-  GLASS_AMBIENT: () => GLASS_AMBIENT,
+  HEIGHT: () => HEIGHT,
   SEARCH_GAP: () => SEARCH_GAP,
   SPACING: () => SPACING,
   SWAP: () => SWAP,
+  TOP_FADE: () => TOP_FADE,
   YOU_ALSO: () => YOU_ALSO,
   badgeTint: () => badgeTint,
   barPaint: () => barPaint,
@@ -257,9 +290,11 @@ expose({
   edgeNote: () => edgeNote,
   evenRim: () => evenRim,
   glassAlpha: () => glassAlpha,
+  glassAmbient: () => glassAmbient,
   glassButton: () => glassButton,
   glassCss: () => glassCss,
   glassEven: () => glassEven,
+  glassLeast: () => glassLeast,
   glassNavOn: () => glassNavOn,
   glassNum: () => glassNum,
   glassPaint: () => glassPaint,
@@ -269,16 +304,21 @@ expose({
   liquid: () => liquid,
   liquidPaint: () => liquidPaint,
   liquidTint: () => liquidTint,
+  lowestHeight: () => lowestHeight,
   measure: () => measure,
   navBar: () => navBar,
   navSwapWas: () => navSwapWas,
   playerGlass: () => playerGlass,
+  readTint: () => readTint,
   searchOrb: () => searchOrb,
   setNavBar: () => setNavBar,
   spacingNote: () => spacingNote,
   swapArrows: () => swapArrows,
   textW: () => textW,
+  tintNow: () => tintNow,
   toolbarButtons: () => toolbarButtons,
+  topGlass: () => topGlass,
+  withTint: () => withTint,
   youIcon: () => youIcon,
   youMoved: () => youMoved,
-}, { measure: v => (measure = v), navSwapWas: v => (navSwapWas = v) });
+}, { measure: v => (measure = v), navSwapWas: v => (navSwapWas = v), tintNow: v => (tintNow = v) });

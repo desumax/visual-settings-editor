@@ -70,7 +70,6 @@ const P = {
   clock: "M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2zm4.2 14.2L11 13V7h1.5v5.2l4.5 2.7-.8 1.3z",
   plist: "M3 10h11v2H3zm0-4h11v2H3zm0 8h7v2H3zm13-1v8l6-4z",
   save: "M14 10H3v2h11v-2zm0-4H3v2h11V6zm4 8v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zM3 16h7v-2H3v2z",
-  crop: "M17 15h2V7c0-1.1-.9-2-2-2H9v2h8v8zM7 17V1H5v4H1v2h4v10c0 1.1.9 2 2 2h10v4h2v-4h4v-2H7z",
   flag: "M14.4 6 14 4H5v17h2v-7h5.6l.4 2h7V6z",
   remix: "M10.59 9.17 5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z",
   clip: "M9.64 7.64c.23-.5.36-1.05.36-1.64a4 4 0 1 0-4 4c.59 0 1.14-.13 1.64-.36L10 12l-2.36 2.36A3.9 3.9 0 0 0 6 14a4 4 0 1 0 4 4c0-.59-.13-1.14-.36-1.64L12 14l7 7h3v-1L9.64 7.64zM6 8a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm0 12a2 2 0 1 1 0-4 2 2 0 0 1 0 4zM19 3l-6 6 2 2 7-7V3z",
@@ -127,6 +126,10 @@ const P = {
   vbooklib: "M3,5c0,-1.1 0.9,-2 2,-2h10c1.1,0 2,0.9 2,2v15l-7,-4 -7,4zM5,5v11.55l5,-2.86 5,2.86V5zM10,3h9c1.1,0 2,0.9 2,2v15l-4,-2.3v-2.3l2,1.15V5h-9z",
   // Morphe's own icons of the Series Tracker, video alignment, Niconico comments and Voice over buttons (their _bold drawables)
   series: "M4.07,22.2Q3.13,22.2 2.46,21.54Q1.8,20.87 1.8,19.93L1.8,10.07Q1.8,9.13 2.46,8.46Q3.13,7.8 4.07,7.8L19.93,7.8Q20.87,7.8 21.54,8.46Q22.2,9.13 22.2,10.07L22.2,19.93Q22.2,20.87 21.54,21.54Q20.87,22.2 19.93,22.2L4.07,22.2ZM4.07,19.93L19.93,19.93Q19.93,19.93 19.93,19.93Q19.93,19.93 19.93,19.93L19.93,10.07Q19.93,10.07 19.93,10.07Q19.93,10.07 19.93,10.07L4.07,10.07Q4.07,10.07 4.07,10.07Q4.07,10.07 4.07,10.07L4.07,19.93Q4.07,19.93 4.07,19.93Q4.07,19.93 4.07,19.93ZM10.88,18.4L15.29,15.48Q15.55,15.31 15.55,15Q15.55,14.69 15.29,14.52L10.88,11.6Q10.6,11.4 10.3,11.56Q10,11.71 10,12.06L10,17.94Q10,18.29 10.3,18.44Q10.6,18.6 10.88,18.4ZM5,6.8Q4.58,6.8 4.29,6.51Q4,6.22 4,5.8Q4,5.37 4.29,5.08Q4.58,4.8 5,4.8L19,4.8Q19.43,4.8 19.71,5.08Q20,5.37 20,5.8Q20,6.22 19.71,6.51Q19.43,6.8 19,6.8L5,6.8ZM8,3.8Q7.58,3.8 7.29,3.51Q7,3.22 7,2.8Q7,2.37 7.29,2.08Q7.58,1.8 8,1.8L16,1.8Q16.43,1.8 16.71,2.08Q17,2.37 17,2.8Q17,3.22 16.71,3.51Q16.43,3.8 16,3.8L8,3.8ZM4.07,19.93Q4.07,19.93 4.07,19.93Q4.07,19.93 4.07,19.93L4.07,10.07Q4.07,10.07 4.07,10.07Q4.07,10.07 4.07,10.07L4.07,10.07Q4.07,10.07 4.07,10.07Q4.07,10.07 4.07,10.07L4.07,19.93Q4.07,19.93 4.07,19.93Q4.07,19.93 4.07,19.93L4.07,19.93Z",
+  // ... and Video scale's three modes: Default ("crop", the name iconstyles.js has it by), Stretch and Zoom
+  crop: "M20.02,7.89L20.02,5.98Q20.02,5.98 20.02,5.98Q20.02,5.98 20.02,5.98L18.11,5.98Q17.64,5.98 17.33,5.66Q17.02,5.35 17.02,4.89Q17.02,4.43 17.34,4.11Q17.65,3.8 18.11,3.8L19.93,3.8Q20.87,3.8 21.54,4.46Q22.2,5.13 22.2,6.07L22.2,7.89Q22.2,8.36 21.89,8.67Q21.58,8.98 21.11,8.98Q20.65,8.98 20.34,8.66Q20.02,8.35 20.02,7.89ZM1.8,7.89L1.8,6.07Q1.8,5.13 2.46,4.46Q3.13,3.8 4.07,3.8L5.89,3.8Q6.36,3.8 6.67,4.11Q6.98,4.42 6.98,4.89Q6.98,5.35 6.67,5.66Q6.36,5.98 5.89,5.98L3.98,5.98Q3.98,5.98 3.98,5.98Q3.98,5.98 3.98,5.98L3.98,7.89Q3.98,8.36 3.67,8.67Q3.36,8.98 2.89,8.98Q2.43,8.98 2.11,8.66Q1.8,8.35 1.8,7.89ZM19.93,20.2L18.11,20.2Q17.64,20.2 17.33,19.89Q17.02,19.57 17.02,19.11Q17.02,18.65 17.34,18.33Q17.65,18.02 18.11,18.02L20.02,18.02Q20.02,18.02 20.02,18.02Q20.02,18.02 20.02,18.02L20.02,16.11Q20.02,15.64 20.34,15.33Q20.65,15.02 21.11,15.02Q21.57,15.02 21.89,15.33Q22.2,15.64 22.2,16.11L22.2,17.93Q22.2,18.87 21.54,19.54Q20.87,20.2 19.93,20.2ZM4.07,20.2Q3.13,20.2 2.46,19.54Q1.8,18.87 1.8,17.93L1.8,16.11Q1.8,15.64 2.11,15.33Q2.43,15.02 2.89,15.02Q3.35,15.02 3.67,15.33Q3.98,15.64 3.98,16.11L3.98,18.02Q3.98,18.02 3.98,18.02Q3.98,18.02 3.98,18.02L5.89,18.02Q6.36,18.02 6.67,18.33Q6.98,18.64 6.98,19.11Q6.98,19.57 6.67,19.89Q6.36,20.2 5.89,20.2L4.07,20.2ZM5.98,13.74L5.98,10.26Q5.98,9.31 6.65,8.65Q7.31,7.98 8.26,7.98L15.74,7.98Q16.69,7.98 17.35,8.65Q18.02,9.31 18.02,10.26L18.02,13.74Q18.02,14.69 17.35,15.35Q16.69,16.02 15.74,16.02L8.26,16.02Q7.31,16.02 6.65,15.35Q5.98,14.69 5.98,13.74ZM8.17,13.83L15.83,13.83Q15.83,13.83 15.83,13.83Q15.83,13.83 15.83,13.83L15.83,10.17Q15.83,10.17 15.83,10.17Q15.83,10.17 15.83,10.17L8.17,10.17Q8.17,10.17 8.17,10.17Q8.17,10.17 8.17,10.17L8.17,13.83Q8.17,13.83 8.17,13.83Q8.17,13.83 8.17,13.83ZM8.17,13.83Q8.17,13.83 8.17,13.83Q8.17,13.83 8.17,13.83L8.17,10.17Q8.17,10.17 8.17,10.17Q8.17,10.17 8.17,10.17L8.17,10.17Q8.17,10.17 8.17,10.17Q8.17,10.17 8.17,10.17L8.17,13.83Q8.17,13.83 8.17,13.83Q8.17,13.83 8.17,13.83L8.17,13.83Z",
+  vsstretch: "M3.93,21.2Q3.46,21.2 3.13,20.87Q2.8,20.54 2.8,20.07L2.8,14.07Q2.8,13.59 3.13,13.26Q3.46,12.93 3.93,12.93Q4.41,12.93 4.74,13.26Q5.07,13.59 5.07,14.07L5.07,17.33L17.33,5.07L14.07,5.07Q13.59,5.07 13.26,4.74Q12.93,4.41 12.93,3.93Q12.93,3.46 13.26,3.13Q13.59,2.8 14.07,2.8L20.07,2.8Q20.54,2.8 20.87,3.13Q21.2,3.46 21.2,3.93L21.2,9.93Q21.2,10.41 20.87,10.74Q20.54,11.07 20.07,11.07Q19.59,11.07 19.26,10.74Q18.93,10.41 18.93,9.93L18.93,6.67L6.67,18.93L9.93,18.93Q10.41,18.93 10.74,19.26Q11.07,19.59 11.07,20.07Q11.07,20.54 10.74,20.87Q10.41,21.2 9.93,21.2L3.93,21.2Z",
+  vszoom: "M6.66,18.93L8.03,18.93Q8.51,18.93 8.84,19.26Q9.17,19.59 9.17,20.07Q9.17,20.54 8.84,20.87Q8.51,21.2 8.03,21.2L3.93,21.2Q3.46,21.2 3.13,20.87Q2.8,20.54 2.8,20.07L2.8,15.97Q2.8,15.49 3.13,15.16Q3.46,14.83 3.93,14.83Q4.41,14.83 4.74,15.16Q5.07,15.49 5.07,15.97L5.07,17.34L7.24,15.17Q7.56,14.85 8.03,14.85Q8.51,14.85 8.83,15.17Q9.15,15.49 9.15,15.97Q9.15,16.44 8.83,16.76L6.66,18.93ZM17.34,18.93L15.17,16.76Q14.85,16.44 14.85,15.97Q14.85,15.49 15.17,15.17Q15.49,14.85 15.97,14.85Q16.44,14.85 16.76,15.17L18.93,17.34L18.93,15.97Q18.93,15.49 19.26,15.16Q19.59,14.83 20.07,14.83Q20.54,14.83 20.87,15.16Q21.2,15.49 21.2,15.97L21.2,20.07Q21.2,20.54 20.87,20.87Q20.54,21.2 20.07,21.2L15.97,21.2Q15.49,21.2 15.16,20.87Q14.83,20.54 14.83,20.07Q14.83,19.59 15.16,19.26Q15.49,18.93 15.97,18.93L17.34,18.93ZM5.07,6.66L5.07,8.03Q5.07,8.51 4.74,8.84Q4.41,9.17 3.93,9.17Q3.46,9.17 3.13,8.84Q2.8,8.51 2.8,8.03L2.8,3.93Q2.8,3.46 3.13,3.13Q3.46,2.8 3.93,2.8L8.03,2.8Q8.51,2.8 8.84,3.13Q9.17,3.46 9.17,3.93Q9.17,4.41 8.84,4.74Q8.51,5.07 8.03,5.07L6.66,5.07L8.83,7.24Q9.15,7.56 9.15,8.03Q9.15,8.51 8.83,8.83Q8.51,9.15 8.03,9.15Q7.56,9.15 7.24,8.83L5.07,6.66ZM18.93,6.66L16.76,8.83Q16.44,9.15 15.97,9.15Q15.49,9.15 15.17,8.83Q14.85,8.51 14.85,8.03Q14.85,7.56 15.17,7.24L17.34,5.07L15.97,5.07Q15.49,5.07 15.16,4.74Q14.83,4.41 14.83,3.93Q14.83,3.46 15.16,3.13Q15.49,2.8 15.97,2.8L20.07,2.8Q20.54,2.8 20.87,3.13Q21.2,3.46 21.2,3.93L21.2,8.03Q21.2,8.51 20.87,8.84Q20.54,9.17 20.07,9.17Q19.59,9.17 19.26,8.84Q18.93,8.51 18.93,8.03L18.93,6.66Z",
   altop: "M4.93,5.07Q4.46,5.07 4.13,4.74Q3.8,4.41 3.8,3.93Q3.8,3.46 4.13,3.13Q4.46,2.8 4.93,2.8L19.07,2.8Q19.54,2.8 19.87,3.13Q20.2,3.46 20.2,3.93Q20.2,4.41 19.87,4.74Q19.54,5.07 19.07,5.07L4.93,5.07ZM12,21.2Q11.52,21.2 11.19,20.87Q10.86,20.54 10.86,20.07L10.86,11.37L9.2,13.03Q8.88,13.35 8.4,13.35Q7.92,13.35 7.6,13.03Q7.29,12.72 7.29,12.24Q7.29,11.76 7.6,11.44L11.2,7.85Q11.37,7.68 11.57,7.6Q11.78,7.53 12,7.53Q12.22,7.53 12.43,7.6Q12.63,7.68 12.8,7.85L16.4,11.44Q16.71,11.76 16.71,12.24Q16.71,12.72 16.4,13.03Q16.08,13.35 15.6,13.35Q15.12,13.35 14.8,13.03L13.14,11.37L13.14,20.07Q13.14,20.54 12.81,20.87Q12.48,21.2 12,21.2Z",
   alcenter: "M10.86,18.46L10.18,19.14Q9.87,19.45 9.4,19.45Q8.93,19.45 8.6,19.12Q8.29,18.81 8.29,18.33Q8.29,17.85 8.6,17.53L11.2,14.94Q11.37,14.77 11.57,14.69Q11.78,14.62 12,14.62Q12.22,14.62 12.43,14.69Q12.63,14.77 12.8,14.94L15.4,17.53Q15.71,17.85 15.71,18.33Q15.71,18.81 15.38,19.14Q15.07,19.45 14.6,19.45Q14.13,19.45 13.82,19.14L13.14,18.46L13.14,21.34Q13.14,21.82 12.81,22.15Q12.48,22.48 12,22.48Q11.52,22.48 11.19,22.15Q10.86,21.82 10.86,21.34L10.86,18.46ZM4.93,13.14Q4.46,13.14 4.13,12.81Q3.8,12.48 3.8,12Q3.8,11.52 4.13,11.19Q4.46,10.86 4.93,10.86L19.07,10.86Q19.54,10.86 19.87,11.19Q20.2,11.52 20.2,12Q20.2,12.48 19.87,12.81Q19.54,13.14 19.07,13.14L4.93,13.14ZM10.86,5.54L10.86,2.66Q10.86,2.18 11.19,1.85Q11.52,1.52 12,1.52Q12.48,1.52 12.81,1.85Q13.14,2.18 13.14,2.66L13.14,5.54L13.82,4.86Q14.13,4.55 14.6,4.55Q15.07,4.55 15.4,4.88Q15.71,5.19 15.71,5.67Q15.71,6.15 15.4,6.47L12.8,9.06Q12.63,9.23 12.43,9.31Q12.22,9.38 12,9.38Q11.78,9.38 11.57,9.31Q11.37,9.23 11.2,9.06L8.6,6.47Q8.29,6.15 8.29,5.67Q8.29,5.19 8.62,4.86Q8.93,4.55 9.4,4.55Q9.87,4.55 10.18,4.86L10.86,5.54Z",
   albottom: "M4.93,21.2Q4.46,21.2 4.13,20.87Q3.8,20.54 3.8,20.07Q3.8,19.59 4.13,19.26Q4.46,18.93 4.93,18.93L19.07,18.93Q19.54,18.93 19.87,19.26Q20.2,19.59 20.2,20.07Q20.2,20.54 19.87,20.87Q19.54,21.2 19.07,21.2L4.93,21.2ZM12,16.47Q11.78,16.47 11.57,16.4Q11.37,16.32 11.2,16.15L7.6,12.56Q7.29,12.24 7.29,11.76Q7.29,11.28 7.6,10.97Q7.92,10.65 8.4,10.65Q8.88,10.65 9.2,10.97L10.86,12.63L10.86,3.93Q10.86,3.46 11.19,3.13Q11.52,2.8 12,2.8Q12.48,2.8 12.81,3.13Q13.14,3.46 13.14,3.93L13.14,12.63L14.8,10.97Q15.12,10.65 15.6,10.65Q16.08,10.65 16.4,10.97Q16.71,11.28 16.71,11.76Q16.71,12.24 16.4,12.56L12.8,16.15Q12.63,16.32 12.43,16.4Q12.22,16.47 12,16.47Z",
@@ -307,13 +310,13 @@ def("player", "vis", "hide_collapse_button hide_autoplay_button hide_captions_bu
 // player draws them (scenes/player.js; also its CUSTOM_KEYS). row: where Morphe adds each one, "top" with addTopControl
 // in the top row beside the video title (youtube_controls_layout, left of the top buttons; still so on 21.47), "bottom"
 // with addPlayerBottomButton in the bottom row, left of Fullscreen (engine+ round 1: found by reading Morphe's code).
-// icon: its I() icon (null: the scene writes a text in the button instead). area: its place in its row's box on the
+// icon: its I() icon (null: the scene writes a text in the button instead; the speed and scale buttons show their state there). area: its place in its row's box on the
 // Player tab (list-fit.js AREAS; none: a card of its own after the areas). inDef: false, no A entry here (the def()
 // below). result: turned on, its story stops and the player shows the button (select.js SHOWS_RESULT). also: the
 // other setting the button's element stands for.
 const PLAYER_BUTTONS = [
   { key: "copy_video_link_button", icon: "link", row: "bottom", area: 3 },
-  { key: "playback_speed_dialog_button", icon: "speed", row: "bottom", area: 4 },
+  { key: "playback_speed_dialog_button", icon: "speed", row: "bottom", area: 4, result: true },
   { key: "video_quality_dialog_button", icon: null, row: "bottom", area: 5 },
   { key: "loop_video_button", icon: "loop", row: "top", area: 1 },
   { key: "mute_video_button", icon: "vol", row: "bottom", area: 1 },
@@ -352,12 +355,12 @@ const PLAYER_BUTTONS = [
 ];
 def("player", "vis", PLAYER_BUTTONS.filter(b => b.inDef !== false).map(b => b.key).join(" "));
 def("player", "style", "hide_player_control_buttons_background player_control_buttons_background_opacity player_overlay_opacity "
-  + "player_top_buttons_background tint_player_icons glass_player_control_buttons glass_player_control_buttons_tint glass_player_control_buttons_tint_intensity glass_player_control_buttons_edge");
+  + "player_top_buttons_background tint_player_icons glass_player_control_buttons glass_player_control_buttons_tint glass_player_control_buttons_tint_intensity");
+def("player", "style", "playback_speed_button video_quality_button"); // (the lists Morphe 2.9 made of two of the buttons)
 def("player", "layout", "player_buttons_layout");
 
 def("endscreen", "overlay", "hide_end_screen_cards hide_autoplay_preview hide_end_screen_suggested_video");
 def("endscreen", "vis", "hide_info_cards hide_channel_watermark hide_end_screen_store_banner");
-def("endscreen", "behaviour", "autoplay_mode");
 
 def("seekbar", "vis", "hide_seekbar hide_timestamp seekbar_thumbnail_preview hide_player_gesture_hints hide_chapters_button");
 def("seekbar", "gesture", "tap_to_seek slide_to_seek disable_precise_seeking_gesture");
@@ -503,6 +506,7 @@ const SEEKBAR_USERS = "tap_to_seek slide_to_seek seekbar_thumbnail_preview hide_
 const NEEDS = Object.fromEntries(SEEKBAR_USERS.split(" ").map(k => ["morphe_" + k, ["morphe_hide_seekbar"]]));
 NEEDS.morphe_swap_save_and_queue_actions = ["morphe_save_to_watch_later_button"];
 NEEDS.morphe_video_quality_dialog_button_resolution = ["morphe_video_quality_dialog_button"];
+NEEDS.morphe_native_queue_thumbnail = ["morphe_native_queue_thumbnail_button"];
 NEEDS.morphe_show_settings_button_type = NEEDS.morphe_settings_button = ["morphe_hide_navigation_bar"]; // its story taps the bar's Settings button
 NEEDS.morphe_post_like_dislike_buttons = ["morphe_hide_post_like_dislike_buttons", "morphe_hide_post_dislike_button"]; // the buttons its choices hide
 NEEDS.morphe_clear_search_on_open = ["morphe_hide_toolbar_search_button"]; // its story taps Search
@@ -571,6 +575,15 @@ const MERGED = Object.fromEntries(Object.entries({
   ryd_feed_like_count: ["ryd_feed_likes", "COUNT", "BOTH"], ryd_feed_like_ratio: ["ryd_feed_likes", "PERCENTAGE", "BOTH"],
   show_settings_button: ["settings_button", "MORPHE_SETTINGS", "APP_SETTINGS"], show_settings_button_type: ["settings_button", "MORPHE_SETTINGS"],
   show_toolbar_settings_button: ["toolbar_settings_button", "MORPHE_SETTINGS", "APP_SETTINGS"], show_toolbar_settings_button_type: ["toolbar_settings_button", "MORPHE_SETTINGS"],
+  // (2.9.0-dev.7)
+  playback_speed_dialog_button: ["playback_speed_button", "MENU", "CYCLE"], playback_speed_button_cycle: ["playback_speed_button", "CYCLE"],
+  video_quality_dialog_button: ["video_quality_button", "LABEL", "RESOLUTION"], video_quality_dialog_button_resolution: ["video_quality_button", "RESOLUTION"],
+  fullscreen_video_scale_button: ["fullscreen_video_scale_button_mode", "FULLSCREEN", "ALWAYS"], fullscreen_video_scale_button_fullscreen_only: ["fullscreen_video_scale_button_mode", "FULLSCREEN"],
+  native_queue_thumbnail_button: ["native_queue_thumbnail", "PLAY_LAST", "PLAY_NEXT"], native_queue_thumbnail_swap_actions: ["native_queue_thumbnail", "PLAY_NEXT"],
+  feed_thumbnail_scrub: ["feed_thumbnail_scrub_mode", "PREVIEW", "PREVIEW_AND_OPEN"], feed_thumbnail_scrub_open_on_release: ["feed_thumbnail_scrub_mode", "PREVIEW_AND_OPEN"],
+  expand_feed_post_text: ["feed_post_text", "EXPAND"], show_full_feed_post_text: ["feed_post_text", "FULL"],
+  niconico_comments_timed_comments: ["niconico_comments_timed", "WITHOUT_CHAT", "WITHOUT_CHAT_AND_REPLAY"], niconico_comments_timed_comments_with_replay: ["niconico_comments_timed", "WITHOUT_CHAT_AND_REPLAY"],
+  ...Object.fromEntries(["", ..."badges heatmap menus miniplayer miniplayer_buttons navigation_bar player_buttons quick_actions skip_buttons snackbar swipe_overlay".split(" ").map(x => "_" + x)].map(x => ["liquid_glass" + x, ["glass_style", "LIQUID"]])),
 }).map(([k, [list, ...on]]) => ["morphe_" + k, ["morphe_" + list, new Set(on)]]));
 const mergedOn = (k, get = x => prefValues[x]) => k in MERGED && MERGED[k][1].has(get(MERGED[k][0]));
 // A switch whose list is here too has no row: Morphe shows the one or the other, and the preview, which knows both, showed
@@ -578,7 +591,14 @@ const mergedOn = (k, get = x => prefValues[x]) => k in MERGED && MERGED[k][1].ha
 const replaced = k => k in MERGED && MERGED[k][0] in PREF;
 const rowOf = k => (replaced(k) ? MERGED[k][0] : k); // (the list takes the switch's place in the groups, the boxes and the preview)
 // The preview's value: stock in Original. What is outside the preview (list, dialogs, page colour) reads state[k].
-const V = k => (mode === "orig" ? stockOf(k) : (prefReads?.add(k), prefStore[k]) || (k in MERGED ? mergedOn(k) : prefStore[k])); // the hot read: straight from the values, not through the guard
+// Glass style Off: no glass anywhere, whatever the places' own switches say (GlassStyle.isShown)
+const GLASS_PLACES = new Set("feed_glass_badges navigation_bar_glass glass_menus snackbar_glass top_bar_glass miniplayer_glass miniplayer_tab_glass refresh_indicator_glass glass_player_control_buttons".split(" ").map(k => "morphe_" + k));
+const V = k => {
+  if (mode === "orig") return stockOf(k);
+  prefReads?.add(k); const v = prefStore[k]; // the hot read: straight from the values, not through the guard
+  if (k in MERGED) return (v && !(defaults[k] && replaced(k))) || mergedOn(k); // (a switch that was on by default, and is gone, says nothing: its list does)
+  return v && GLASS_PLACES.has(k) && prefValues.morphe_glass_style === "OFF" ? false : v;
+};
 function shown(k) { const v = V(k); return isHideKey(k) ? !v : !!v; }
 // What `fn` reads with your settings, also while the preview shows Original: the stage's height, so the list below it never moves
 const mine = fn => { const m = mode; mode = "mod"; try { return fn(); } finally { mode = m; } };
@@ -611,6 +631,23 @@ function addCoveredParents(prefs) {
 const SHOWS_NOTHING_UNLESS = {
   morphe_swipe_text_overlay_size: { rule: 'S("morphe_swipe_overlay_style") !== "CIRCULAR_MINIMAL" || (S("morphe_replay_video_button") && S("morphe_replay_video_swipe"))',
     need: "Needs a “Swipe overlay style” that shows text (the minimal circle shows none)", lead: "morphe_swipe_overlay_style" },
+  // Glass player controls edge: GlassFinish draws it on frosted glass alone; liquid glass has its own rim and returns before it
+  // (GlassBackground.draw, QuickActionsGlass.draw), so with Liquid the switch did nothing, in the app and in the preview
+  // (Max, Dec 31: "still doesn't do anything visible, this was reported before")
+  morphe_glass_player_control_buttons_edge: { rule: 'S("morphe_glass_style") === "FROSTED"',
+    need: "Needs “Glass style” on Frosted (liquid glass has an edge of its own)", lead: "morphe_glass_style" },
+  // Glass opacity of the top bar and of the menus: from Android 13 liquid glass is drawn with its own Tint, before or in place of
+  // the layer these set (GlassTopBarDrawable.draw returns after drawLiquidGlass; GlassMenusPatch.GlassDrawable draws nothing once
+  // LiquidGlassMenus has). The navigation bar's own Glass opacity does count there (LiquidGlassCapsule.setLook, opacityScale)
+  ...Object.fromEntries(["morphe_top_bar_glass_opacity", "morphe_glass_menus_opacity"].map(k => [k, { rule: '!(U("sdkInt") >= 33 && S("morphe_glass_style") === "LIQUID")',
+    need: "Needs “Glass style” on Frosted (liquid glass has a tint of its own)", lead: "morphe_glass_style" }])),
+  // Reduce button spacing: ActionButtonSpacing.compactList closes the same gaps to the same 2 dp for either switch (COMPACT ||
+  // SINGLE_ROW_COMPACT), so under Reduce single-row spacing it changes nothing (Max, Dec 31: "animation doesn't even do anything
+  // because there's nothing to do"). It stays in the list, with that said.
+  // (aside: a setting the rule reads and that is never offered as a way out: turning off YouTube's own layout updates opens
+  // this one, and changes far more than a gap between buttons)
+  morphe_compact_action_button_spacing: { rule: 'S("morphe_disable_layout_updates") || !(S("morphe_portrait_single_row") && S("morphe_compact_portrait_single_row"))',
+    need: "Does nothing while “Reduce single-row spacing” is on, which closes these gaps too", short: "Already done by “Reduce single-row spacing”", lead: "morphe_compact_portrait_single_row", aside: ["morphe_disable_layout_updates"], keepShown: true },
 };
 // A Morphe setting that works only with one of YouTube's own settings (its description: "only works if <thing> is turned
 // off. You can change it in YouTube: Settings → … → <setting>") is locked the same way while YouTube's setting has its
@@ -631,8 +668,8 @@ function ytAppRules(prefs) {
 function addEditorRules(prefs) {
   ytAppRules(prefs);
   const by = Object.fromEntries(prefs.map(p => [p.key, p]));
-  for (const [k, { rule }] of Object.entries(SHOWS_NOTHING_UNLESS)) {
-    const p = by[k]; if (!p || String(p.availability || "").includes(rule)) continue;
+  for (const [k, { rule, lead, yt }] of Object.entries(SHOWS_NOTHING_UNLESS)) { // (lead: an older Morphe may not have it yet)
+    const p = by[k]; if (!p || !by[lead] && !yt || String(p.availability || "").includes(rule)) continue;
     p.availability = p.availability ? `(${p.availability}) && (${rule})` : `(${rule})`;
   }
 }
@@ -905,6 +942,7 @@ expose({
   COMPUTED_DEFAULTS: () => COMPUTED_DEFAULTS,
   COVERED_BY: () => COVERED_BY,
   DRAWS_NOTHING: () => DRAWS_NOTHING,
+  GLASS_PLACES: () => GLASS_PLACES,
   GROUPS: () => GROUPS,
   HAPTIC_MS: () => HAPTIC_MS,
   HEX_COLOR: () => HEX_COLOR,

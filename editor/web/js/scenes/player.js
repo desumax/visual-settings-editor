@@ -6,6 +6,7 @@ import {
   ART,
   C,
   I,
+  MERGED,
   PLAYER_BUTTONS,
   PREF,
   V,
@@ -14,6 +15,7 @@ import {
   esc,
   mode,
   pb,
+  rowOf,
   selected,
   shown,
   slid,
@@ -38,11 +40,20 @@ import { glassCss, playerGlass } from "./nav.js";
 import { trayOpen } from "./sections.js";
 import { availOk, entriesFor } from "../stories/version.js";
 import { playerInk } from "../stories/misc.js";
+import { VS_ICO, spdStart, spdText } from "../stories/playback-more.js";
 import { PARENT_OF } from "../stories/members.js";
 
 // What frosted glass does shows only over a picture with fine, bright detail: over the lake's smooth hills the glass and the
-// plain dark circles looked the same (Max, Dec 28: "hard to tell the difference"). The glass settings get a town at night.
-const ART_TOWN = svgArt(`<rect width="160" height="90" fill="#a3688c"/>${["#454f86", "#5b4a80", "#3c5a86", "#6a4f7c", "#46508c", "#5f5288", "#3f5480", "#554b84"].map((c, i) => `<path d="M${i * 20} 90V${[22, 12, 27, 17, 9, 24, 14, 20][i]}h20V90z" fill="${c}"/>${[0, 1, 2, 3, 4, 5, 6].map(y => [0, 1, 2].map(x => `<rect x="${i * 20 + 3 + x * 5.5}" y="${30 + y * 8.4}" width="3" height="5" fill="${(i * 3 + y * 5 + x * 2) % 4 ? "#ffe6a3" : "#23264a"}"/>`).join("")).join("")}`).join("")}`);
+// plain dark circles looked the same (Max, Dec 28: "hard to tell the difference"). The glass settings get a town, its roofs
+// against a bright sky behind the buttons: over an even row of windows every tint read as one flat colour (Max, Dec 31: "just
+// paint it as a single colour, not a tint"); sky and wall seen through the same button say that it is glass
+const town = (sky, walls, lit, dark) => svgArt(`<defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="${sky[0]}"/><stop offset=".7" stop-color="${sky[1]}"/></linearGradient></defs><rect width="160" height="90" fill="url(#g)"/>${walls.map((c, i) => { const t = [32, 20, 45, 30, 52, 41, 24, 36][i]; return `<path d="M${i * 20} 90V${t}h20V90z" fill="${c}"/>${[0, 1, 2, 3, 4, 5, 6].map(y => [0, 1, 2].map(x => t + 4 + y * 9 > 88 ? "" : `<rect x="${i * 20 + 2.5 + x * 5.5}" y="${t + 4 + y * 9}" width="4" height="5.5" fill="${(i * 3 + y * 5 + x * 2) % 4 ? lit : dark}"/>`).join("")).join("")}`; }).join("")}`);
+const ART_TOWN = town(["#ffb45e", "#f0708f"], ["#2f4a86", "#4a3a78", "#2c5a7e", "#5a3f74", "#34408a", "#4d4684", "#2b5078", "#453c80"], "#ffe6a3", "#1b2044");
+const TOWN_DAY = town(["#bfe3ff", "#f4fbff"], ["#ffffff", "#ffe9d2", "#dff3e4", "#fff3b8", "#f6e4ff", "#e2f0ff", "#ffe0e0", "#fdfdfd"], "#3d86c6", "#e0655a"); // (as bright as a page gets)
+// (neither: what most videos are. A glass's own tint shows over these: over what is as bright as day every glass is darkened alike for
+// its words, contrastTint, and over what is dark a dark tint is not seen)
+const TOWNS_DUSK = [town(["#4f7cc0", "#c0785e"], ["#5573b0", "#9a6688", "#3f8a80", "#a07a3c", "#7466b4", "#4c84a0", "#aa6458", "#7078a0"], "#d8a850", "#2a3050"),
+  town(["#3f8cae", "#b08c50"], ["#96703f", "#4a80a4", "#95604e", "#5c8a50", "#965c80", "#5c74b4", "#8a8448", "#4684a0"], "#d6b468", "#283648")];
 const GLASS_KEY = /^morphe_glass_player_control_/;
 SCENES.player = () => {
   const add = playerAdd || {};
@@ -65,16 +76,18 @@ SCENES.player = () => {
   // Morphe's overlay buttons (core.js PLAYER_BUTTONS), each with what it shows: its icon, or its text
   const mix = PREF.morphe_autoplay_mode && entriesFor("morphe_autoplay_mode").find(e => e.value === V("morphe_autoplay_mode"))?.label || "Auto"; // (a Morphe before Autoplay control has no modes)
   const text = { video_quality_dialog_button: qual, video_delay_button_overlay: `<span class="badge-txt">${esc(String(V("morphe_video_delay") ?? 0))}</span>`,
-    autoplay_control: `<span class="badge-txt">${esc(mix)}</span>`, fullscreen_video_alignment_button: I("al" + String(V("morphe_fullscreen_video_alignment") || "CENTER").toLowerCase()) };
+    autoplay_control: `<span class="badge-txt">${esc(mix)}</span>`, playback_speed_dialog_button: spdText(spdStart()), fullscreen_video_scale_button: I(VS_ICO[V("morphe_fullscreen_video_scale")] || VS_ICO.DEFAULT), fullscreen_video_alignment_button: I("al" + String(V("morphe_fullscreen_video_alignment") || "CENTER").toLowerCase()) };
   // (Button positions: the rows and their order; a Morphe without it keeps the order of the table)
   const rows = PREF[LAYOUT_KEY] ? playerLayout().map(b => b[3]) : null, line = rows && rows.indexOf(null), place = b => rows.indexOf("morphe_" + b.key);
-  const list = (rows ? PLAYER_BUTTONS.toSorted((a, b) => place(a) - place(b)) : PLAYER_BUTTONS).map(b => [b.key, b.icon === null ? text[b.key] : I(b.icon), b]);
+  const list = (rows ? PLAYER_BUTTONS.toSorted((a, b) => place(a) - place(b)) : PLAYER_BUTTONS).map(b => [b.key, text[b.key] || I(b.icon), b]);
   const btn = ([k, ic, b], extra = "") => C(k, `<div class="pbtn" style="width:32px;height:32px">${ic}</div>`, { cls: extra, ...(b.also ? { also: b.also } : {}) });
   const top = ([, , b]) => rows ? place(b) < line : b.row === "top";
   // (a button whose feature is off, as Ghost mode or SponsorBlock, is not there: not offered in the tray without it)
   const needs = new Map(BTNS[LAYOUT_KEY]().map(b => [b[3], b[4]]));
   const can = k => { const main = needs.get("morphe_" + k); return !main || !!V(main); }, has = k => can(k) && shown("morphe_" + k);
-  const on = list.filter(([k]) => has(k) || can(k) && (mode === "mod" && (selected === "morphe_" + k || PARENT_OF[selected] === "morphe_" + k) && !trayOpen));
+  // (Show video scale button "In fullscreen": not in this upright player, FullscreenVideoScaleButton.isOverlayButtonEnabled)
+  const here = k => has(k) && !(k === "fullscreen_video_scale_button" && V("morphe_fullscreen_video_scale_button_fullscreen_only"));
+  const on = list.filter(([k]) => here(k) || can(k) && (mode === "mod" && (selected === rowOf("morphe_" + k) || PARENT_OF[selected] === rowOf("morphe_" + k)) && !trayOpen));
   // (Button positions with no button on: a few in their rows, outlined as off, so its places are seen)
   if (selected === LAYOUT_KEY && mode === "mod" && !on.length) on.push(...list.filter(([k]) => /^(pip|loop|copy|mute)_/.test(k)));
   const off = list.filter(([k, , b]) => can(k) && !has(k) && !b.away);
@@ -89,7 +102,7 @@ SCENES.player = () => {
     ${GLASS_KEY.test(selected) ? `<div class="frame" style="background:${ART_TOWN}"></div>` : videoFrame(0)}
     <div class="pscrim" style="position:absolute;inset:0;background:rgba(0,0,0,${(PLAYER_SCRIM * op).toFixed(3)});pointer-events:none"></div>
     ${C("hide_player_control_buttons_background", "", { also: "player_control_buttons_background_opacity player_overlay_opacity player_top_buttons_background tint_player_icons glass_player_control_buttons glass_player_control_buttons_tint glass_player_control_buttons_tint_intensity glass_player_control_buttons_edge player_buttons_layout", cls: "shade", style: "position:absolute;inset:0" })}
-    <div class="ctrls${bare ? " bare" : ""}" style="position:absolute;inset:0;--pbg:${glass ? glass.bg : `rgba(0,0,0,${shade.toFixed(2)})`};${glass ? `--pbf:${glass.blur};--pbs:${glass.edge};${glass.bend || ""}` : ""}${ink ? `--pic:${ink};` : ""}pointer-events:none">
+    <div class="ctrls${bare ? " bare" : ""}${glass?.lg ? " lq" : ""}" style="position:absolute;inset:0;${glass?.lg ? `--pbo:${glass.over.slice(0, -1)};--pbl:${glass.light};` : ""}--pbg:${glass?.lg ? glass.tint : glass ? glass.bg : `rgba(0,0,0,${shade.toFixed(2)})`};${glass ? `--pbf:${glass.blur};--pbs:${glass.lg ? glass.rim : glass.edge};${glass.bend || ""}` : ""}${ink ? `--pic:${ink};` : ""}pointer-events:none">
       <div class="tops" style="position:absolute;left:6px;top:6px">${pb(PARTS.player.down, I("down"))}</div>
       <div class="tops fitrow" style="position:absolute;left:48px;right:6px;top:6px;height:40px;display:flex;justify-content:flex-end;gap:2px;align-items:center">
         ${add.topButtons || ""}${on.filter(top).map(b => btn(b)).join("")}
@@ -112,7 +125,7 @@ SCENES.player = () => {
     ${tray}
   </div>`;
 };
-const CUSTOM_KEYS = new Set(PLAYER_BUTTONS.map(b => "morphe_" + b.key));
+const CUSTOM_KEYS = new Set(PLAYER_BUTTONS.flatMap(({ key }) => ["morphe_" + key, ...(MERGED["morphe_" + key] || []).slice(0, 1)])); // (and the lists Morphe 2.9 made of them)
 // a selected button that is off, or a sub-option of one (Swap Save and Queue, Show resolution), is drawn in place
 // (the scene's selected and PARENT_OF[selected] above)
 {
@@ -196,10 +209,13 @@ SCENES.fullscreen = () => {
 };
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { CUSTOM_KEYS };
+export { ART_TOWN, CUSTOM_KEYS, GLASS_KEY, TOWNS_DUSK, TOWN_DAY };
 expose({
   ART_TOWN: () => ART_TOWN,
   CUSTOM_KEYS: () => CUSTOM_KEYS,
   ENDSCREEN_SEL: () => ENDSCREEN_SEL,
   GLASS_KEY: () => GLASS_KEY,
+  TOWNS_DUSK: () => TOWNS_DUSK,
+  TOWN_DAY: () => TOWN_DAY,
+  town: () => town,
 });

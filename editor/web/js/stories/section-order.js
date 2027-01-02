@@ -2,7 +2,7 @@
 // The section order with the sections the stories add.
 import "./misc.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { $ } from "../dom.js";
+import { $, endNote, ownPlace } from "../dom.js";
 import {
   NEG_WORD,
   PREF,
@@ -31,7 +31,15 @@ import {
   cropCut,
   cropOf,
   fitDev,
+  forgetNear,
   labAttr,
+  live7,
+  liveRedraw,
+  nearPlan,
+  nearStory,
+  pairKeep,
+  replayPass,
+  replaying,
   scCollect,
   scSide,
   scTold,
@@ -47,14 +55,17 @@ import {
   setScTold,
   setScTurns,
   startCollected,
+  steady,
+  storyOf,
   toldInside,
   turnsPhone,
 } from "./kit.js";
 import { TEMPLATE_CUSTOM, entriesFor } from "./version.js";
 import { diffFlash } from "./fullscreen.js";
+import { carryOn, carrySeen } from "./kit-more.js";
 import { hgListed } from "./playback-ghost.js";
 import { renderStage, stageStale } from "../list-menu.js";
-import { rangeLabel, sameVal } from "../list-controls.js";
+import { rangeLabel, sameVal, wheelRange } from "../list-controls.js";
 import { stageEase, stageShut } from "../select.js";
 
 // ------------------------------------------------------------------ section order with the new ones
@@ -72,7 +83,6 @@ const SC_TOTAL = 11000;
 // is told by a message inside the phones (toldInside) and for every key in FOOT_OFF: the one list of
 // lines taken out as redundant.
 const FOOT_OFF = new Set([
-  "morphe_fullscreen_video_scale_button_fullscreen_only", // the button is there or not, in each turn of the phone: drawn (no white sentences)
   "morphe_auto_translate_additional_languages", // "More languages in the auto-translate list": the list is drawn
   "morphe_open_channel_of_live_avatar", // "The avatar opens the channel": the channel page opens in the phone
   "morphe_shorts_player_type", // "Opens in the Shorts player": the Off / On labels say it
@@ -93,26 +103,29 @@ const SCN_SELF_DUO = new Set(["morphe_video_bookmarks_library", "morphe_shorts_l
 // a picture drawn for both sides at once that still plays its story more than once a round (Match whole
 // words played once and then stood still; it loops 3 times)
 const SCN_RUNS = { morphe_hide_keyword_content_about_whole_words: 3 };
-const DUO_OTHER = { morphe_hold_gesture_launcher_actions: "SCREENSHOT,TIMESTAMP_URL", morphe_shorts_like_photo: "PHOTO", morphe_shorts_seekbar_position: "MOVED", morphe_shorts_seekbar_position_percent: 50, morphe_shorts_seekbar_side_margin: 48, morphe_shorts_like_photo_size: 145, morphe_watched_video_percentage: 50, morphe_daily_video_limit_max: 3, morphe_video_effect: "Black and white", morphe_glass_menus_opacity: 80, morphe_glass_menus_blur: 60, morphe_glass_menus_dim: 60, morphe_live_chat_translate_color: "#FACC15", morphe_speed_tap_and_hold: 4, morphe_quick_actions_top_margin: 24, morphe_niconico_comments_max_length: 30, morphe_enhanced_ambient_mode_smoothing: 15, morphe_enhanced_ambient_mode_dim_duration: 0,
+const DUO_OTHER = { morphe_hold_gesture_launcher_actions: "SCREENSHOT,TIMESTAMP_URL", morphe_shorts_like_photo: "PHOTO", morphe_shorts_seekbar_position: "MOVED", morphe_shorts_seekbar_position_percent: 50, morphe_shorts_seekbar_side_margin: 48, morphe_shorts_like_photo_size: 145, morphe_watched_video_percentage: 50, morphe_daily_video_limit_max: 3, morphe_video_effect: "Black and white", morphe_glass_menus_opacity: 80, morphe_top_bar_glass_opacity: 80, morphe_fullscreen_video_alignment_offset: 100, morphe_liquid_glass_tint_opacity: 0, morphe_glass_menus_blur: 60, morphe_glass_menus_dim: 60, morphe_live_chat_translate_color: "#FACC15", morphe_speed_tap_and_hold: 4, morphe_quick_actions_top_margin: 24, morphe_niconico_comments_max_length: 30, morphe_enhanced_ambient_mode_smoothing: 15, morphe_enhanced_ambient_mode_dim_duration: 0,
   // far apart until the slider is moved (seekbar stories need "more difference on the comparison")
   morphe_replay_video_seconds: 15, morphe_replay_video_slow_seconds: 6, morphe_replay_video_speed: .25,
   // free text: the default label against another one (both phones drew "Watch on YouTube")
   morphe_discord_rpc_button_label: "Watch with me", morphe_discord_rpc_custom_activity_name: "{video.name} by {channel.name}", morphe_music_playlist_words: "music" };
-const DUO_UNIT = { morphe_seek_notification_media_rewind_length: " s", morphe_seek_notification_media_fast_forward_length: " s", morphe_shorts_seekbar_position_percent: " %", morphe_shorts_seekbar_side_margin: " dp", morphe_shorts_like_photo_size: " %", morphe_glass_menus_opacity: " %", morphe_glass_menus_blur: " dp", morphe_glass_menus_dim: " %", morphe_quick_actions_top_margin: " dp", morphe_niconico_comments_max_length: " characters", morphe_enhanced_ambient_mode_smoothing: " s", morphe_enhanced_ambient_mode_dim_duration: " s", morphe_replay_video_seconds: " s", morphe_replay_video_slow_seconds: " s" }; // the slider's unit on its Off / On labels
+const DUO_UNIT = { morphe_seek_notification_media_rewind_length: " s", morphe_seek_notification_media_fast_forward_length: " s", morphe_shorts_seekbar_position_percent: " %", morphe_shorts_seekbar_side_margin: " dp", morphe_shorts_like_photo_size: " %", morphe_glass_menus_opacity: " %", morphe_top_bar_glass_opacity: " %", morphe_fullscreen_video_alignment_offset: " px", morphe_liquid_glass_tint_opacity: " %", morphe_glass_menus_blur: " dp", morphe_glass_menus_dim: " %", morphe_quick_actions_top_margin: " dp", morphe_niconico_comments_max_length: " characters", morphe_enhanced_ambient_mode_smoothing: " s", morphe_enhanced_ambient_mode_dim_duration: " s", morphe_replay_video_seconds: " s", morphe_replay_video_slow_seconds: " s" }; // the slider's unit on its Off / On labels
 // a slider Morphe shows divided (Light smoothing: 0 to 30 stored, 0.0 to 3.0 s shown, its SeekBarConfig divisor)
 const duoShown = (k, v) => { if (k === "morphe_hold_gesture_launcher_actions") { const n = hgListed(v).length; return n === 1 ? "1 action" : `${n || "No"} actions`; } const dv = DUO_UNIT[k] && PREF[k].range && PREF[k].range.divisor; return dv > 1 && isFinite(Number(v)) ? String(Number(v) / dv) : String(v); };
 // Short words beside the phones where Morphe's option names don't read as a contrast on their own
 // ("Default" next to "Disabled, always show the autoplay countdown"). Only the comparison
 // labels change; the list keeps Morphe's names.
 const DUO_LABEL = {
-  morphe_live_chat_translate_text_color: { none: "As the message" },
+  morphe_live_chat_translate_text_color: { none: "As the message" }, morphe_playback_buffer_size: { MAXIMUM: "Max" }, // (the whole word ran over its pill)
   // (two rows that open a studio of Morphe's and hold no value: the picture without it and one made with it)
   morphe_shorts_like_photo: { "": "Red heart", null: "Red heart", undefined: "Red heart", PHOTO: "Your photo" }, morphe_shorts_seekbar_position: { "": "Bottom", null: "Bottom", undefined: "Bottom", MOVED: "Moved up" },
-  morphe_hold_gesture_launcher_actions: { "SCREEN_LOCK,LOOP,SCREENSHOT,WATCH_LATER": "Default" },
+  morphe_hold_gesture_launcher_actions: { "SCREEN_LOCK,LOOP,SCREENSHOT,WATCH_LATER": "Default: 4 actions" },
   morphe_music_playlist_words: { "": "No words" }, morphe_dearrow_icon: { TITLES: "Titles", THUMBNAILS: "Thumbnails", TITLES_AND_THUMBNAILS: "Both" },
   morphe_continue_watching_prompt: { DEFAULT: "Asks to continue", DISABLED: "Never asks", ALWAYS_COUNTDOWN: "Countdown only" },
   // (Morphe's names say the tap and the long press, three lines in a pill; the story shows both)
   morphe_settings_button: { MORPHE_SETTINGS: "Tap: Morphe", APP_SETTINGS: "Tap: YouTube" }, morphe_toolbar_settings_button: { MORPHE_SETTINGS: "Tap: Morphe", APP_SETTINGS: "Tap: YouTube" },
+  morphe_playback_speed_button: { MENU: "Tap: speed menu", CYCLE: "Tap: next speed" },
+  morphe_native_queue_thumbnail: { PLAY_LAST: "Plays last", PLAY_NEXT: "Plays next" }, morphe_feed_post_text: { EXPAND: "Tap expands", FULL: "Full text" },
+  morphe_feed_thumbnail_scrub_mode: { PREVIEW: "Preview", PREVIEW_AND_OPEN: "Opens video" }, morphe_niconico_comments_timed: { WITHOUT_CHAT: "Without a chat", WITHOUT_CHAT_AND_REPLAY: "Also on replays" },
   morphe_niconico_comments_max_length: { 100: "No limit" }, // Settings.NICONICO_COMMENTS_MAX_LENGTH_NO_LIMIT
 };
 // a choice's label under its phone (a choice named "version - what it brings back" is labelled by its version, as its phone
@@ -129,9 +142,17 @@ const duoLabel = (k, v, ents = entriesFor(k)) => { const short = l => l && /^\d[
 // inside the pill"; the longest choice's room had drawn every pair 15 % smaller). A list of 3 to 12 choices; an
 // on/off setting has its two words and needs none.
 const DUO_SIZER_MAX = 12;
+// A number keeps the room of the widest value its wheel turns to, sign and unit with it: the labels got wider with every digit
+// and both phones smaller under the finger (Dec 31, Optional 16:9 offset: 100 px, -1000 px). (An open-ended wheel: of the
+// values it starts at, and three digits of whole ones)
 function duoSizer(k) {
   const p = PREF[k]; if (!p || p.type === "boolean") return "";
-  const ents = entriesFor(k); if (ents.length < 3 || ents.length > DUO_SIZER_MAX) return "";
+  const ents = entriesFor(k);
+  if (!ents.length && typeof defaults[k] === "number") {
+    const { min, max, step } = wheelRange(k), top = isFinite(max) ? [max, max - step] : step < 1 ? [] : [100];
+    return [defaults[k], DUO_OTHER[k] ?? defaults[k], min, min + step, ...top].map(v => String(duoLabel(k, Math.round(v * 100) / 100))).reduce((a, b) => b.length > a.length ? b : a).replace(/ /g, "\u00a0"); // (the number and its unit on one line)
+  }
+  if (ents.length < 3 || ents.length > DUO_SIZER_MAX) return "";
   const labs = ents.map(e => String(duoLabel(k, e.value, ents))), d = String(duoLabel(k, defaults[k], ents));
   // beside the phones the room is as narrow as its longest word (preview.css): the longest word of any choice, so no
   // choice has a word wider than the room
@@ -173,14 +194,22 @@ function liveGlide(k, v) {
   const id = k + "|" + (scSide ? scSide.i : 0), g = liveGlides[id], now = performance.now();
   const at = g ? g.from + (g.to - g.from) * liveEase(Math.max(0, Math.min(1, (now - g.t0) / LIVE_GLIDE_MS))) : v;
   liveGlides[id] = { from: scLive ? at : v, to: v, t0: now };
-  return scLive && g ? [at, v] : undefined;
+  return live7() && g ? [at, v] : undefined;
 }
 const glideFresh = k => { for (const i of [0, 1]) delete liveGlides[k + "|" + i]; }; // (a story just opened has not moved yet: nothing to glide back from)
 const glides = k => k + "|0" in liveGlides || k + "|1" in liveGlides; // (its picture follows the finger from where it stands)
 function liveScenario(k, before) {
   cancelAnimationFrame(liveRaf);
-  liveRaf = requestAnimationFrame(() => { liveRaf = 0; if (selected !== k || !SCN[k]) return; scLive = true; setLiveRedraw(true); try { playScenario(k, before === undefined || sameVal(before, V(k)) ? undefined : before); } finally { scLive = false; setLiveRedraw(false); } });
+  liveRaf = requestAnimationFrame(() => {
+    liveRaf = 0; if (selected !== k || !SCN[k]) return;
+    const prev = before === undefined || sameVal(before, V(k)) ? undefined : before;
+    scLive = true; try { if (scRun && scRun.k === k && scRun.turn(prev)) return; setLiveRedraw(true); playScenario(k, prev); } finally { scLive = false; setLiveRedraw(false); }
+  });
 }
+// The comparison that is playing. turn(prev): it goes on with the value the setting has now, at the moment it had reached
+// (false: it can't, it is played from its start). A pass that begins this soon after a value was turned shows it standing.
+let scRun = null;
+const TURN_REST = 1200;
 // How many times a story plays in one comparison round. A round fits as many as leave each its body at least
 // 1.45 times; a story too long for two that way still plays twice when two fit at its own pace (Dec 11, Max:
 // Save and restore brightness "should be looping, instead it's shown only once with a long cooldown at the end":
@@ -203,11 +232,24 @@ const middleIcons = box => box.querySelectorAll('svg.ico[viewBox="0 0 24 24"]').
   if (!(w > n && h > n && n === parseFloat(i.style.height)) || !/^[\d.]+px$/.test(s.width) || !/^[\d.]+px$/.test(s.height) || s.padding || s.border || !MIDDLE.test(s.cssText) || p.textContent.trim() || [...p.children].some(e => e !== i && !e.classList.contains("gb7"))) return;
   const u = 24 / n; i.setAttribute("viewBox", `${12 - w * u / 2} ${12 - h * u / 2} ${w * u} ${h * u}`); i.style.width = w + "px"; i.style.height = h + "px";
 });
-function playScenario(k, prevValue) {
+// (what a story draws alike on both phones, with nothing moving on them yet: startCollected, kit.js)
+function standsStill(box) {
+  const [a, b] = box.querySelectorAll(".side"); if (!b || b.querySelector(".ask7")) return false;
+  const look = e => e.innerHTML.replace(/ (id|for)="[^"]*"/g, "");
+  return look(a) === look(b) && !box.getAnimations({ subtree: true }).some(x => x.playState === "running");
+}
+// soon: opened by a tap whose glass is moving: its phones are drawn in one frame and given their size in the next, out of
+// sight till then (the picture fades in from nothing), as both together held the glass up
+function playScenario(k, prevValue, soon) {
   const fn = SCN[k]; if (!fn) return;
   if (!hintOk(k, V(k), prevValue === undefined ? V(k) : prevValue, ...duoValues(k, prevValue).map(s => s[0]))) return; // a value without a story: shown plainly (core.js)
-  clock.start("scenario"); clock.stop("steps");
-  const canvas = $("canvas"); const stick = $("stick");
+  const canvas = $("canvas"), stick = $("stick"), showing = canvas.classList.contains("show") && scRun;
+  // (a switch turned in a picture that goes near or never ends: both its phones are there already, and go on)
+  if (showing && scRun.k === k && prevValue !== undefined && !liveRedraw && (steady || endless(canvas) || nearPlan(storyOf(k, ...duoValues(k, prevValue).map(v => v[0])), duoValues(k, prevValue)[1][0])) && JSON.stringify(duoValues(k, prevValue)) === scRun.vals()) return;
+  // (the picture of the setting or option before: carryOn. An option picked in such a picture is there at once, and nothing of the
+  // story is played for it: Max, Jan 1, "the UI item changes in the zoomed in state without doing the animation again")
+  const had = canvas.querySelector(".dev") && steady ? carrySeen(canvas) : null, settled = had && prevValue !== undefined && !liveRedraw;
+  const run = clock.start("scenario"); clock.stop("steps"); scRun = null;
   // a tab with no preview opens the preview area for the comparison; stopping it closes the area again
   // (the comparison loops now, so there is no end of story to do it)
   // (it eases open and shut: stageEase, select.js)
@@ -228,9 +270,10 @@ function playScenario(k, prevValue) {
   // the phones that no other comparison has (Player popup panels)
   canvas.querySelector(".cap").remove();
   canvas.classList.add("nocap");
-  const L = SCN_HOLD[k] || SC_HOLD, runs = SCN_RUNS[k] || (self ? 1 : loopRuns(L));
-  const slot = SC_TOTAL / runs, stretch = Math.max(1, Math.min(1.6, (slot - 400) / L));
   let vals = duoValues(k, prevValue);
+  const look = storyOf(k, vals[0][0], vals[1][0]), code = look === k ? fn : `${fn}${SCN[look]}`; // (a list that plays the story of a switch: kit.js STORY_OF)
+  const L = (SCN_HOLD[k] || SCN_HOLD[look] || SC_HOLD), runs = SCN_RUNS[k] || (self ? 1 : loopRuns(L));
+  const slot = SC_TOTAL / runs, stretch = Math.max(1, Math.min(1.6, (slot - 400) / L));
   // A list setting with several choices, on its default (tapping the card or its value, or picking the
   // default again after another choice): instead of guessing which choice to compare, the right side
   // asks. The story starts once another one is picked. Picking a choice in the list itself compares
@@ -239,16 +282,32 @@ function playScenario(k, prevValue) {
   const d = defaults[k], choices = entriesFor(k).filter(e => !sameVal(e.value, d));
   const ask = !self && PREF[k].type !== "boolean" && choices.length > 1 && sameVal(V(k), d);
   let drawn = 0; // draws since this call: only the first one, opened by selecting the card, is not scAgain
+  let t0 = 0, turned = -TURN_REST, again = false, lead = false, still = false, lag = 0; // when this pass began, when the value was last turned, what scAgain, liveRedraw and standsStill were for it
+  ownPlace(box, replaying);
   const draw = () => {
-    setScAgain((drawn++ > 0 && !ENGINE.film) || prevValue !== undefined || scLive);
-    clock.start("steps"); setScKey(k); setScPlaying(k + "=" + JSON.stringify(vals) + (askOnly ? "?" : "")); setScStretch(stretch); setScTold(toldInside(fn) || FOOT_OFF.has(k)); setScTurns(turnsPhone(fn) || SCN_TURNS.has(k)); canvas.classList.toggle("turns7", scTurns); setScCollect([]);
+    // (a picture that goes on by itself has nothing to start over: stream7, new-glass.js)
+    if (drawn && endless(box)) return;
+    const from = drawn ? steady && carrySeen(box) : had, end = !drawn && settled;
+    t0 = performance.now(); again = (drawn++ > 0 && !ENGINE.film) || prevValue !== undefined || scLive; lead = liveRedraw;
+    const play = () => { const r = end ? replayPass(box, Infinity, pass) : pass(); if (r !== false && from) carryOn(box, from); return r; };
+    if (scLive || t0 - turned > TURN_REST) return play();
+    scLive = true; try { return play(); } finally { scLive = false; }
+  };
+  const pass = () => {
+    setScAgain(again); clock.start("steps"); setScKey(k, look); setScPlaying(k + "=" + JSON.stringify(vals) + (askOnly ? "?" : "")); setScStretch(stretch); setScTold(toldInside(code) || FOOT_OFF.has(look)); setScTurns(turnsPhone(code) || SCN_TURNS.has(look)); canvas.classList.toggle("turns7", scTurns); setScCollect([]);
     setScDrawing(true);
-    let failed = null;
-    try { drawOver(box, () => { drawSides(); middleIcons(box); }); } catch (err) { failed = err; } finally { setScDrawing(false); setScKey(null); const list = scCollect; setScCollect(null); if (!failed) startCollected(list); }
+    let failed = null, list; const sized = replaying() && box.firstElementChild?.style.getPropertyValue("--dsc"); // (the pair's scale is worked out from the one it has)
+    try { drawOver(box, () => { drawSides(); middleIcons(box); }); } catch (err) { failed = err; } finally { setScDrawing(false); setScKey(null); list = scCollect; setScCollect(null); setLiveRedraw(lead); }
     if (failed) { hintFailed(k, failed); stopScenario(); return false; } // the story broke on this build's data: the comparison closes, the editor goes on (false: and no round after it is booked)
+    if (!replaying()) still = !scLive && standsStill(box); // (a pass that goes on keeps the times it began with)
     if (!scTurns) autoCrop(box);
-    fitDev();
-    if (!self && !SCN_NO_FLASH.has(k) && !scLive) diffFlash(box); // a slider step redraws without a flash (it read as starting over)
+    lag = nearStory(box, look, vals[1][0], slot, k); startCollected(list, still, lag); // (a close-up the plan names wraps the phones as they are drawn and cut: kit.js)
+    if (!self) endNote(k, vals[1][0]);
+    if (sized) box.firstElementChild.style.setProperty("--dsc", sized);
+    if (replaying()) pairKeep();
+    const flash = !self && !SCN_NO_FLASH.has(look) && !scLive && !replaying(), fit = () => { fitDev(); if (flash) diffFlash(box); }; // a slider step redraws without a flash (it read as starting over)
+    if (!soon || showing || had || opens || drawn > 1 || replaying()) return fit();
+    box.style.visibility = "hidden"; requestAnimationFrame(() => { if (!box.isConnected) return; box.style.visibility = ""; if (clock.alive("scenario", run)) fit(); });
   };
   // The waiting side, drawn with the pair (before it is laid out, so the pair is laid out once with it:
   // Nov 24, the second report: it was added after, and the layout picked without it, labels beside
@@ -265,12 +324,13 @@ function playScenario(k, prevValue) {
       const foot = fn(box, V(k), prevValue);
       if (foot && !scTold) canvas.querySelector(".foot").textContent = foot;
     } else {
-      const sz = duoSizer(k), len = l => sz ? sz.length : String(l).length; // (every label the size class of the room it keeps)
-      box.innerHTML = `<div class="duo7 gen">${vals.map(([, l], i) => `<div class="dl7"><span ${labAttr(l, `${NEG_WORD.has(String(l)) ? "neg" : i ? "on" : ""} ${len(l) > 14 ? "xlong" : len(l) > 8 ? "long" : ""}`)}${sz ? ` data-sz="${esc(sz)}"><span class="dlx7">${esc(l)}</span>` : `>${esc(l)}`}</span><div class="side"></div><div class="sf7"></div></div>`).join("")}</div>`;
+      // (a list's label takes all the free width and fits its words in, data-sz; a number's only keeps the width of its widest value, data-room)
+      const ents = entriesFor(k), sz = duoSizer(k), len = l => sz ? sz.length : String(l).length; // (every label the size class of the room it keeps)
+      box.innerHTML = `<div class="duo7 gen">${vals.map(([, l], i) => `<div class="dl7"><span ${labAttr(l, `${NEG_WORD.has(String(l)) ? "neg" : i ? "on" : ""} ${len(l) > 14 ? "xlong" : len(l) > 8 ? "long" : ""}`)}${sz ? ents.length ? ` data-sz="${esc(sz)}"><span class="dlx7">${esc(l)}</span>` : ` data-room="${esc(sz)}"><span>${esc(l)}</span>` : `>${esc(l)}`}</span><div class="side"></div><div class="sf7"></div></div>`).join("")}</div>`;
       box.querySelectorAll(".dl7").forEach((cell, i) => {
         if (i && askOnly) return askSide(cell); // waiting for a choice: an outline instead of the right phone (see below)
         const side = { i, foot: cell.querySelector(".sf7") };
-        setScSide(side);
+        setScSide(side); ownPlace(cell.querySelector(".side"), replaying);
         try { const ft = fn(cell.querySelector(".side"), vals[i][0], vals[1 - i][0]); if (ft && !scTold && !side.foot.textContent) side.foot.textContent = ft; }
         finally { setScSide(null); }
       });
@@ -278,16 +338,25 @@ function playScenario(k, prevValue) {
   };
   // The comparison plays over and over while its setting stays selected; selecting
   // another setting or leaving the tab stops it (stopScenario). The progress line shows each round.
+  // (the round that waits for the camera, the first, is longer by as much; the next ones start near and wait for nothing)
   const round = (first) => {
     if (!first && draw() === false) return;
-    for (let r = 1; r < runs; r++) clock.after("scenario", (first ? SC_FADE : 0) + r * slot, draw);
+    const late = (first ? SC_FADE : 0) + lag * stretch;
+    for (let r = 1; r < runs; r++) clock.after("scenario", late + r * slot, draw);
     // each round's line replaces the last one's (it ran on for a frame under the new one: tools/fuzz, Dec 1)
     const pg = canvas.querySelector(".prog"); if (pg._round) pg._round.cancel();
-    pg._round = pg.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: SC_TOTAL, delay: first ? SC_FADE : 0, fill: "forwards" });
-    clock.after("scenario", (first ? SC_FADE : 0) + SC_TOTAL, () => round(false));
+    if (box.querySelector(".gpg7")) return; // (a feed that never ends has no rounds)
+    pg._round = pg.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: SC_TOTAL + lag * stretch, delay: first ? SC_FADE : 0, fill: "forwards" });
+    clock.after("scenario", late + SC_TOTAL, () => round(false));
   };
   const start = () => { if (draw() !== false) round(true); };
-  if (!ask) { start(); easeOpen(); return; }
+  const turn = prev => {
+    if (ask || !clock.alive("scenario", run) || !box.isConnected || !canvas.classList.contains("show")) return false;
+    const to = duoValues(k, prev); if (JSON.stringify(to) === JSON.stringify(vals)) return true; // (only pressed)
+    if (storyOf(k, to[0][0], to[1][0]) !== look || !hintOk(k, V(k), prev === undefined ? V(k) : prev, ...to.map(s => s[0]))) return false;
+    vals = to; turned = performance.now(); replayPass(box, turned - t0, pass); return true;
+  };
+  if (!ask) { start(); if (clock.alive("scenario", run)) scRun = { k, turn, vals: () => JSON.stringify(vals) }; easeOpen(); return; }
   // the default side is drawn as its first frame and held; the other side waits, empty, until a
   // choice is picked on the setting's pills in the list (which plays the comparison)
   // the default side plays its whole story and stays on its last frame (it used to freeze on its first
@@ -301,9 +370,13 @@ function playScenario(k, prevValue) {
   document.querySelectorAll(`#list [data-row="${k}"] .ctl .opt`).forEach(o => { o.classList.remove("nudge7"); void o.offsetWidth; o.classList.add("nudge7"); });
 }
 let scClose = null;
-function stopScenario() {
-  clock.stop("scenario"); clock.stop("steps"); cancelAnimationFrame(liveRaf); $("canvas").classList.remove("show");
-  clock.after("scenario", 500, () => drawOver($("canvas"), () => $("canvas").replaceChildren())); // faded out: its drawings, and the loops that run while they are on the page, go (a new comparison drops this)
+const endless = box => !!box.querySelector(".dev .endless7");
+// stay: the next setting was touched, and its comparison may begin at once: what the camera stands near is kept for it until this
+// one has faded out (steady, kit.js). Anything else is leaving: the next one starts with the whole phone
+function stopScenario(stay) {
+  if (stay !== true) forgetNear();
+  clock.stop("scenario"); clock.stop("steps"); scRun = null; cancelAnimationFrame(liveRaf); endNote(); $("canvas").classList.remove("show");
+  clock.after("scenario", 500, () => { forgetNear(); drawOver($("canvas"), () => $("canvas").replaceChildren()); }); // faded out: its drawings, and the loops that run while they are on the page, go (a new comparison drops this)
   if (scClose) { const c = scClose; scClose = null; c(); }
   if (stageStale) renderStage(); // the redraw skipped while the comparison covered the preview
 }
@@ -314,6 +387,7 @@ export {
   DUO_UNIT,
   LIVE_GLIDE_EASE,
   LIVE_GLIDE_MS,
+  SCN_RUNS,
   duoValues,
   glideFresh,
   glides,
@@ -336,12 +410,14 @@ expose({
   SCN_RUNS: () => SCN_RUNS,
   SCN_SELF_DUO: () => SCN_SELF_DUO,
   SC_TOTAL: () => SC_TOTAL,
+  TURN_REST: () => TURN_REST,
   askOnly: () => askOnly,
   drawOver: () => drawOver,
   duoLabel: () => duoLabel,
   duoShown: () => duoShown,
   duoSizer: () => duoSizer,
   duoValues: () => duoValues,
+  endless: () => endless,
   glideFresh: () => glideFresh,
   glides: () => glides,
   liveEase: () => liveEase,
@@ -354,5 +430,13 @@ expose({
   playScenario: () => playScenario,
   scClose: () => scClose,
   scLive: () => scLive,
+  scRun: () => scRun,
+  standsStill: () => standsStill,
   stopScenario: () => stopScenario,
-}, { askOnly: v => (askOnly = v), liveRaf: v => (liveRaf = v), scClose: v => (scClose = v), scLive: v => (scLive = v) });
+}, {
+  askOnly: v => (askOnly = v),
+  liveRaf: v => (liveRaf = v),
+  scClose: v => (scClose = v),
+  scLive: v => (scLive = v),
+  scRun: v => (scRun = v),
+});

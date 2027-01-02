@@ -39,12 +39,14 @@ async function open(page = "index.html", opts = {}) {
   return { ctx, p, f, errors };
 }
 // What the checks' page-side code re-typed in many places, injected into every opened page as window.__rt:
+// fresh(keys...) puts settings back in the New tab, whichever Max approved since (they leave it when he does);
 // wait(ms); swait(ms) = wait(ms * scStretch); show(k) = leave the picker, go to the setting, 300 ms, select its list
 // row (the preview starts); play(k, ms) = show(k) then swait(ms).
 function RT() {
   const wait = ms => new Promise(r => setTimeout(r, ms)), swait = ms => new Promise(r => setTimeout(r, ms * scStretch));
   const show = async k => { setPicker(false); goToSetting(k); await wait(300); select(k, "list"); };
-  window.__rt = { wait, swait, show, play: async (k, ms) => { await show(k); await swait(ms); } };
+  const fresh = (...ks) => { CAT.newSince.keys.push(...ks.filter(k => !isNewKey(k))); newOf = null; buildMembers(); renderAll(); };
+  window.__rt = { wait, swait, show, fresh, play: async (k, ms) => { await show(k); await swait(ms); } };
 }
 // The app's MorpheApp bridge as a check stands it in: open("app/index.html", { ...fakeApp({ values, meta, version }) }).
 function fakeApp(spec) {

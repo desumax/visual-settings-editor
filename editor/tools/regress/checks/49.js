@@ -48,7 +48,7 @@ module.exports = [{
     const A = "morphe_restore_home_feed";
     // the part that moves, and whether it still does
     const PARTS = [
-      ["toggle", '[data-sw="morphe_expand_feed_post_text"]', '[data-sw="morphe_expand_feed_post_text"]', "gliding"],
+      ["toggle", '[data-sw="morphe_show_full_feed_titles"]', '[data-sw="morphe_show_full_feed_titles"]', "gliding"],
       ["sub-settings fold", '[data-row="morphe_queue_type"] .kidbtn', '[data-kids-of="morphe_queue_type"]', "grid"],
       ["section fold", '.subhead[data-h="Tapping a video"]', '.subhead[data-h="Tapping a video"]', "fold"],
     ];

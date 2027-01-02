@@ -1,3 +1,9 @@
+## [0.1.62](https://github.com/desumax/visual-settings-editor/compare/v0.1.61...v0.1.62) (2027-01-02)
+
+### ✨ New Features
+
+* the editor's entrance is a pill with a moving before and after preview and its own Enable switch ([9c7c145](https://github.com/desumax/visual-settings-editor/commit/9c7c1453c5a43b25d7ca51343e7d99deaa960316))
+
 ## [0.1.61](https://github.com/desumax/visual-settings-editor/compare/v0.1.60...v0.1.61) (2027-01-02)
 
 ### ✨ New Features

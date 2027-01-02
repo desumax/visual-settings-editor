@@ -42,7 +42,7 @@ jobs:
       - name: Build
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: ./gradlew :patches:buildAndroid --no-daemon
+        run: ./gradlew :patches:listBundlePatches --no-daemon # builds the bundle, then checks what it declares
 
       # The editor is one build for every Morphe version: what it calls in Morphe's classes has to
       # exist in the library of the latest Morphe release and of the latest pre-release.

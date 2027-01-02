@@ -50,9 +50,7 @@ val visualSettingsEditorPatch = bytecodePatch(
     // On by default: it is the only patch of this bundle, so selecting the bundle selects it.
     default = true,
 ) {
-    // The official bundle's own YouTube compatibility: app identity, the supported versions and
-    // their minimum Android. The standalone builder keeps upstream's Constants.kt for this, so the
-    // editor never claims more (or less) than the official patches at the tag it is built against.
+    // YouTube, any version: which versions can be patched is for the official patches to say.
     compatibleWith(COMPATIBILITY_YOUTUBE)
 
     extendWith("extensions/visualeditor.mpe")

@@ -72,6 +72,18 @@ Current work per thread, verified results and blockers. Replace a thread's entry
 - **Pull requests 66 and 71** (automatic catalogue updates) are superseded by this branch.
 - **Thread:** compacted eight times. New work belongs in a fresh thread.
 
+## No YouTube versions of our own (branch `claude/any-youtube-version`, Dec 31, on 0.1.60)
+- **Request (Max, Dec 31):** the YouTube versions Morphe Manager shows are "not complete", "not the ones supported by morphe patches" and "make no sense because the patch is
+  specifically designed to support any version". He accepted the recommendation: name no versions.
+- **Cause:** Manager shows one list per patch source, and ours was a copy of Morphe 2.8.0's, made by hand. On a version it lacked the patcher skipped the editor as incompatible.
+- **Built:** `COMPATIBILITY_YOUTUBE` without `targets`; `scripts/sync_compatibility.py` deleted; the Build workflow runs `listBundlePatches`, which now fails when the patch names a version.
+- **Tried in Morphe Manager 2.13.0** (emulator, Expert mode, Morphe 2.8.0): 0.1.60 shows two lists, this build Morphe's alone. With YouTube 20.26.46 picked, both sources are selected.
+- **Tried with the Morphe CLI 2.9.0, without `--force`:** on YouTube 21.49.128 with Morphe 2.8.0 and 2.9.0-dev.7 the editor is applied, and `saved.js` passes on both. On 21.30.216, which
+  the old list lacked, 0.1.60 is skipped and this build is applied (alone, without Morphe's patches, so it only logs its warning).
+- **Manager's own, before and after:** once a version row is tapped, only that row's source is selected ("1 source hidden. Tap to show"), so the editor has to be added back there.
+- **Known price:** with an APK of another version than the row picked, Manager's warning about the version may not show (read in its code, not tried).
+- **Not tried:** a phone; Manager with Morphe's pre-release.
+
 ## A light from the finger (branch `claude/bloom-tap`, Dec 30, on 0.1.57, checks/60.js)
 - **Request (Max, Dec 30):** "I like the bloom. for the main menu cards make it 20% more intense", and five more parts "only if work overhead is negligible".
 - **Built:** `web/js/bloom.js`. A soft light opens from the finger behind the part's words, and the part gets up to 5% smaller for a moment. Morphe and Original: 60% of it. With reduced motion on there is none.
@@ -414,7 +426,7 @@ Current work per thread, verified results and blockers. Replace a thread's entry
 - **On the newest Morphe (Dec 27):** passes with editor 0.1.50 on YouTube 21.49.128 with Morphe patches 2.8.0 and with 2.9.0-dev.2. (Patches 2.8.0 no longer apply
   to 21.44.528.) The test failed first, by its own fault: Feed now opens with a New settings block, so the first switch is below the screen; it scrolls there now.
 - **Found by it, on branch `claude/youtube-versions-2.8`:** the editor's list of YouTube versions was still that of Morphe 2.3.0. The patcher skipped the editor on 21.49.128
-  ("incompatible"), and the list also lacked 21.35.448, the newest version Morphe 2.8.0 calls stable. Now the list of 2.8.0 (`scripts/sync_compatibility.py`): the patcher
+  ("incompatible"), and the list also lacked 21.35.448, the newest version Morphe 2.8.0 calls stable. Then the list of 2.8.0 (no list at all since Dec 31): the patcher
   applies the editor without `--force`. 21.45.82, 21.44.528, 21.43.523, 21.30.216 and 20.51.39 left the list, as in Morphe's own. Not released.
 - **Limit:** run by hand, before a release.
 

@@ -408,6 +408,13 @@ function changeRefused(k, before) {
 const SHOWS_RESULT = new Set([...PLAYER_BUTTONS.filter(b => b.result).map(b => "morphe_" + b.key), "morphe_ghost_play_toolbar_button", "morphe_comment_search"]);
 const resultShown = k => SHOWS_RESULT.has(k) && shown(k) && !!document.querySelector(`#stage [data-k="${CSS.escape(k)}"]`);
 const ancestorsOf = k => { const out = []; for (let p = PARENT_OF[k], n = 0; p && n < 8; p = PARENT_OF[p], n++) out.push(p); return out; };
+// A change's comparison is drawn in the frame after the one with the changed cards: both in one froze the pressed pill half
+// way (Customize portrait buttons, which unlocks six cards: 75 ms on a fast PC; Max, Jan 2). One already up is drawn at once,
+// or what it covers would show for a frame. (Booked as a story's own steps are: another one, or a stop, drops it)
+function storySoon(k, before) {
+  if ($("canvas").classList.contains("show")) return playScenario(k, before);
+  requestAnimationFrame(() => { if (selected === k) clock.after("scenario", 0, () => { if (selected === k) playScenario(k, before); }); });
+}
 function afterChange(k, before, sure) {
   if (changeRefused(k, before)) return;
   // a setting Morphe asks about before it leaves its default: the editor asks in its own dialog once the card is
@@ -443,7 +450,7 @@ function afterChange(k, before, sure) {
   else {
     // the whole preview only pulses when nothing in it stands for this setting
     const sb = document.querySelector(".stagebox"); if (sb && !document.querySelector(stageSel(k)) && !proxyEls(k).length) { sb.classList.remove("changed"); void sb.offsetWidth; sb.classList.add("changed"); }
-    if (own) { if (SCN[own]) playScenario(own); } else if (SCN[k]) { if (resultShown(k)) stopScenario(); else playScenario(k, before); }
+    if (own) { if (SCN[own]) storySoon(own); } else if (SCN[k]) { if (resultShown(k)) stopScenario(); else storySoon(k, before); }
   }
   // teleport back to the setting that was waiting on this one
   if (returnTo && parentsOk(returnTo.key) && dependsOn(returnTo.key, k)) {
@@ -677,6 +684,7 @@ expose({
   stageEls: () => stageEls,
   stageShut: () => stageShut,
   stageStop: () => stageStop,
+  storySoon: () => storySoon,
   switchSection: () => switchSection,
   switching: () => switching,
   toggle: () => toggle,

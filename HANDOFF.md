@@ -5,7 +5,7 @@ One section per thread. Update it before a thread ends or nears its context limi
 ## Flicker while a wheel turns, pages without an end (Jan 1)
 - **Progress:** done on `claude/morphe-2.9-beta`, preview v316; see STATUS.md.
 - **Files:** `stage-glass.js` (`bendContrast`, `bendMask`, `bendWorn`), `stories/kit.js` (`ownMove`), `stories/kit-more.js` (`stream7`, `streamPage7`, `upAndDown7`, moved there from new-glass.js), checks/78.js.
-- **Next action:** what Max says about v321 (buttons as wide as the toggles they stand over, outlines in a desktop browser, the square "More" and "Take me", see STATUS.md). The two phone checks below still wait for the next test release.
+- **Next action:** what Max says about v322 (pills in Watch page > Actions no longer freeze as long, L-60; buttons as wide as the toggles they stand over, outlines in a desktop browser, the square "More" and "Take me", see STATUS.md). The two phone checks below still wait for the next test release.
 
 ## Zoom choices, and a camera that stays (Jan 1)
 - **Goal:** Max's answers from the zoom review switched on, no zoom that starts over, and his corrections of Second line, Tint and Launcher actions.
